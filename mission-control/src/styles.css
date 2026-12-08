@@ -229,7 +229,7 @@ svg { flex: 0 0 auto; }
 .sim-banner { padding: 0 var(--page-x) var(--s-4); font-size: var(--fs-1); color: var(--text-3); }
 
 /* ——— страницы ——— */
-main { padding: var(--s-2) var(--page-x) 140px; }
+main { padding: var(--s-2) var(--page-x) var(--s-7); }
 .page { display: grid; gap: var(--s-4); animation: fade 0.3s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); min-width: 0; }
@@ -520,8 +520,9 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
   .phases li span { display: none; }
   .sim-banner { padding-bottom: var(--s-2); }
 
-  main { padding: var(--s-1) var(--page-x) calc(var(--bnav-h) + var(--s-5)); }
-  .is-console main { padding-bottom: calc(var(--bnav-h) + var(--dock-h) + var(--s-5)); }
+  main { padding: var(--s-1) var(--page-x) var(--s-5); }
+  .site-footer { --foot-pb: calc(var(--bnav-h) + var(--s-4)); margin-top: 200px; }
+  .is-console .site-footer { --foot-pb: calc(var(--bnav-h) + var(--dock-h) + var(--s-4)); }
   .page { gap: var(--s-3); }
   .panel { padding: var(--s-4); border-radius: var(--r-lg); }
   .p-scene .scene, .scene { height: 300px; }
@@ -589,7 +590,7 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
 
 /* ——— о проекте: история полёта сверху вниз ——— */
 .page.about { display: block; animation: none; }
-.is-about main { padding: 0 0 140px; }
+.is-about main { padding: 0; }
 .wrap { max-width: 1200px; margin: 0 auto; padding-left: var(--s-5); padding-right: var(--s-5); }
 mark { background: none; color: var(--accent); }
 .rise { animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -603,7 +604,7 @@ mark { background: none; color: var(--accent); }
 }
 .earth-phrase { font-size: var(--fs-6); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700; max-width: 15em; text-wrap: balance; }
 .earth-note { color: var(--text-2); font-size: var(--fs-3); margin: var(--s-5) 0; max-width: 46ch; }
-.earth-art { height: min(60vh, 560px); min-height: 300px; display: grid; place-items: center; min-width: 0; }
+.earth-art { height: min(74vh, 700px); min-height: 340px; display: grid; place-items: center; min-width: 0; }
 .earth-art .scene.hero { width: 100%; height: 100%; background: none; border-radius: 0; }
 .sat-art { width: 100%; height: 100%; max-width: 520px; }
 .sat-body { fill: var(--panel); stroke: var(--text-2); stroke-width: 1.5; stroke-linejoin: round; }
@@ -700,16 +701,32 @@ mark { background: none; color: var(--accent); }
 .log-item.problem .log-tag { color: var(--warn); background: rgba(255, 207, 74, 0.12); }
 .log-item p { color: var(--text-2); margin-top: var(--s-1); max-width: 62ch; }
 
+/* конец истории: спуск. Ниже возвращается Земля, на ней стоит подвал */
+.about-landing { padding-top: 10vh; padding-bottom: var(--s-6); }
+.about-landing p { font-size: var(--fs-5); line-height: 1.36; letter-spacing: -0.02em; font-weight: 500; max-width: 24em; margin-bottom: var(--s-4); }
+
+/* ——— подвал: стоит на Земле, которая поднимается к концу страницы ——— */
+.site-footer {
+  position: relative; margin-top: 300px; padding: var(--s-5) var(--page-x) var(--foot-pb, var(--s-5)); display: flex; justify-content: space-between; align-items: flex-end;
+  gap: var(--s-5) var(--s-7); flex-wrap: wrap; font-size: var(--fs-2); color: #c9d6ee;
+}
+.foot-about { display: grid; gap: var(--s-2); max-width: 46ch; }
+.foot-links { display: flex; gap: var(--s-2) var(--s-5); flex-wrap: wrap; }
+.foot-links a, .foot-links button { color: #fff; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 3px; }
+.foot-links a:hover, .foot-links button:hover { text-decoration-color: #fff; }
+/* плашка запуска, к которой привела кнопка с первой страницы */
+.p-brief.attn { animation: attn 1.6s ease-out; }
+@keyframes attn { 0%, 40% { border-color: var(--accent); background: var(--raised); } 100% { border-color: var(--line); background: var(--panel); } }
+
 @media (max-width: 1000px) {
   .about-earth { grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--s-4); padding-top: var(--s-6); }
-  .earth-art { height: 320px; }
+  .earth-art { height: 380px; }
 }
 @media (max-width: 760px) {
-  .is-about main { padding: 0 0 calc(var(--bnav-h) + var(--s-5)); }
   .wrap { padding-left: var(--s-4); padding-right: var(--s-4); }
   .about-earth { padding-bottom: 130px; min-height: calc(100svh - 56px); }
   .earth-phrase { font-size: var(--fs-5); }
-  .earth-art { height: 260px; min-height: 0; }
+  .earth-art { height: clamp(200px, calc(100svh - 560px), 330px); min-height: 0; }
   .earth-hint { bottom: calc(var(--bnav-h) + 44px); }
   .about-why p { font-size: var(--fs-4); }
   /* шкала тоньше и слева, остановки в одну колонку */
@@ -746,7 +763,7 @@ mark { background: none; color: var(--accent); }
   .space { display: none; }
   :root { --bg: #fff; --panel: #fff; --panel-2: #f5f5f7; --fill: #e8e8ed; --text: #1d1d1f; --text-2: #424245; --text-3: #6e6e73; --line: #d2d2d7; --line-2: #c7c7cc; --good: #248a3d; --bad-text: #d70015; --warn: #8a6d00; --accent: #5b3fc4; --brand-text: #5b3fc4; --sky: #1d4ed8; --raised: #fff; }
   .nav { position: static; background: #fff; }
-  .tabs, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .bottom-nav, .toasts { display: none !important; }
+  .tabs, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .bottom-nav, .toasts, .site-footer { display: none !important; }
   .events { max-height: none; }
   .report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel { break-inside: avoid; border: 1px solid var(--line); }

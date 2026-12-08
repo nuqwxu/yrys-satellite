@@ -321,8 +321,9 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     const train = new THREE.Group();
     scene.add(train);
     const CONFLUENCE_Y = 1.55;
-    const CHUTE_Y = 3.4;
-    const BALLOON_BASE_Y = 5.6;
+    // на первом экране «О проекте» связка короче, чтобы спутник оставался крупным
+    const CHUTE_Y = hero ? 2.5 : 3.4;
+    const BALLOON_BASE_Y = hero ? 3.7 : 5.6;
 
     // ═══ CubeSat 1U (1 единица = 10 см) ═══
     const sat = new THREE.Group();
@@ -603,7 +604,8 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       const dt = Math.max(0, Math.min(0.1, (now - prev) / 1000)); // метка кадра может быть раньше момента запуска
       prev = now;
       const engine = engineRef.current;
-      const k = engine.kin;
+      // первый экран не зависит от хода симуляции: связка всегда показана как перед стартом
+      const k = hero ? { ...engine.kin, phase: 'prelaunch' as const, alt: engine.cfg.groundElevation, vz: 0 } : engine.kin;
       const cfg = engine.cfg;
       const agl = Math.max(0, k.alt - cfg.groundElevation);
       const time = now / 1000;
@@ -640,7 +642,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       }
       wasFlying = flying;
       balloonScale = flying ? Math.min(1, balloonScale + dt * 4) : 0;
-      const r = (0.95 + 2.35 * rel) * balloonScale;
+      const r = hero ? 1.3 : (0.95 + 2.35 * rel) * balloonScale;
       balloon.visible = balloonScale > 0.02;
       upperLine.mesh.visible = balloon.visible;
       balloon.scale.setScalar(Math.max(r, 0.001));
@@ -669,7 +671,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       sat.rotation.z = (Math.PI / 2) * landed;
 
       // парашют: сложен на подъёме, раскрыт на спуске
-      const openTarget = k.phase === 'descent' ? 1 : k.phase === 'landed' ? 0.8 : 0.12;
+      const openTarget = hero ? 0.5 : k.phase === 'descent' ? 1 : k.phase === 'landed' ? 0.8 : 0.12;
       chuteOpen += (openTarget - chuteOpen) * Math.min(1, dt * 4);
       const sx = 0.16 + 0.84 * chuteOpen;
       const breathe = k.phase === 'descent' ? 1 + Math.sin(time * 3.1) * 0.012 : 1;
@@ -696,10 +698,10 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
       // раскачивание связки и медленное закручивание спутника
       const moving = k.phase === 'ascent' || k.phase === 'descent';
-      const sway = moving ? 0.035 : landed > 0.5 ? 0 : 0.008;
+      const sway = hero ? 0.03 : moving ? 0.035 : landed > 0.5 ? 0 : 0.008;
       train.rotation.z = Math.sin(time * 0.9) * sway;
       train.rotation.x = Math.cos(time * 0.7) * sway;
-      if (hero) sat.rotation.y += dt * 0.22;
+      if (hero) train.rotation.y += dt * 0.22;
       else if (moving && vr.view !== 'exploded') sat.rotation.y += dt * 0.12;
 
       // стартовая площадка уходит вниз в первые 150 м
@@ -729,10 +731,11 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
       // камера: плавный переход между видами
       if (vr.view === 'all') desiredTarget.set(0, balloon.visible ? 6.2 : lerp(1.9, GROUND_Y + 1.2, landed), 0);
+      else if (hero) desiredTarget.set(0, 2.9, 0);
       else desiredTarget.set(0, sat.position.y + (vr.view === 'exploded' ? 0 : -0.1), 0);
       if (vr.changed) {
         vr.changed = false;
-        const dist = hero ? 4.3 : vr.view === 'all' ? 27 : vr.view === 'sat' ? 5.4 : 7.4;
+        const dist = hero ? 13.5 : vr.view === 'all' ? 27 : vr.view === 'sat' ? 5.4 : 7.4;
         tmp.copy(camera.position).sub(controls.target).setLength(dist);
         if (vr.view !== 'all' && tmp.y < dist * 0.2) tmp.y = dist * 0.28;
         controls.target.copy(desiredTarget);
@@ -745,9 +748,8 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       controls.update();
       sky.position.copy(camera.position);
       if (hero) {
-        // на первом экране остаётся только спутник: небо, площадка, аэростат и парашют скрыты
+        // на первом экране остаётся только связка: небо, площадка и частицы скрыты
         for (const c of scene.children) if (c !== train && !(c as THREE.Light).isLight) c.visible = false;
-        for (const c of train.children) c.visible = c === sat;
       }
       renderer.render(scene, camera);
 

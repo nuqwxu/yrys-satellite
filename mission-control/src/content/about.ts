@@ -6,6 +6,7 @@
  * Как писать:
  *   • от первого лица («мы»), короткими простыми фразами;
  *   • [[двойные квадратные скобки]] выделяют слова лавандовым цветом;
+ *   • \u00a0 — неразрывный пробел: число и единица не разъедутся по разным строкам;
  *   • {слово} в фигурных скобках — число, которое подставляет симулятор. Сами числа сюда не пишите:
  *     они меняются вместе с настройками полёта. Что доступно в каждом тексте, написано рядом.
  *
@@ -53,6 +54,12 @@ export interface AboutText {
     /** Подписи к деталям: название (моноширинным) и одна фраза о том, что деталь делает. */
     parts: Record<PartId, { name: string; role: string }>;
   };
+  landing: {
+    /** Последний блок страницы: спуск. {land} — скорость у земли, м/с. */
+    text: string;
+    /** Ссылка на вкладку «Полёт». */
+    cta: string;
+  };
   log: {
     title: string;
     /** Метки записей журнала. */
@@ -64,7 +71,7 @@ export interface AboutText {
 export const ABOUT: Record<'ru' | 'en', AboutText> = {
   ru: {
     earth: {
-      phrase: 'Мы собрали спутник размером с кубик Рубика и отправим его на высоту [[{alt} км]]',
+      phrase: 'Мы собрали спутник размером с кубик Рубика и отправим его на высоту [[{alt}\u00a0км]]',
       note: 'YRYS — школьный CubeSat на стратосферном аэростате. Наш проект для конкурса Satellite Launch.',
       cta: 'Запустить полёт',
       hint: 'Листайте вниз — поднимемся в стратосферу',
@@ -108,12 +115,16 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
         ds18b20: { name: 'DS18B20', role: 'Меряет температуру внутри, рядом с аккумулятором.' },
       },
     },
+    landing: {
+      text: 'А потом — вниз. Парашют тормозит спутник до [[{land}\u00a0м/с]], и мы едем его искать.',
+      cta: 'Посмотреть весь полёт в симуляторе',
+    },
     log: { title: 'Журнал сборки', ok: 'успех', problem: 'проблема' },
   },
 
   en: {
     earth: {
-      phrase: 'We built a satellite the size of a Rubik’s cube and will send it up to [[{alt} km]]',
+      phrase: 'We built a satellite the size of a Rubik’s cube and will send it up to [[{alt}\u00a0km]]',
       note: 'YRYS is a school CubeSat on a stratospheric balloon. Our project for the Satellite Launch competition.',
       cta: 'Start the flight',
       hint: 'Scroll down — we will climb to the stratosphere',
@@ -156,6 +167,10 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
         battery: { name: 'Li-ion 18650', role: 'Powers the whole satellite.' },
         ds18b20: { name: 'DS18B20', role: 'Measures temperature inside, next to the battery.' },
       },
+    },
+    landing: {
+      text: 'And then — down. The parachute slows the satellite to [[{land}\u00a0m/s]], and we drive out to find it.',
+      cta: 'Watch the whole flight in the simulator',
     },
     log: { title: 'Build log', ok: 'success', problem: 'problem' },
   },

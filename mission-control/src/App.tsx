@@ -110,7 +110,7 @@ export function App() {
   return (
     <LangContext.Provider value={ctx}>
       <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${scrolled ? 'is-scrolled' : ''}`}>
-        <SpaceBackdrop />
+        <SpaceBackdrop page={tab} />
         <header className="nav">
           <a className="brand" href="#about" onClick={(e) => { e.preventDefault(); setTab('about'); }} aria-label="YRYS Mission Control">
             <Logo />
@@ -188,6 +188,19 @@ export function App() {
             </Suspense>
           </ErrorBoundary>
         </main>
+
+        <footer className="site-footer">
+          <div className="foot-about">
+            <Logo />
+            <p>{t('foot.what')}</p>
+          </div>
+          <nav className="foot-links" aria-label={t('foot.nav')}>
+            <a href="#models">{t('foot.models')}</a>
+            <a href="#report">{t('foot.report')}</a>
+            <a href="https://github.com/nuqwxu/yrys-satellite" target="_blank" rel="noreferrer">{t('foot.code')}</a>
+            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>{t('foot.top')} ↑</button>
+          </nav>
+        </footer>
 
         {/* ——— телефон: управление полётом и нижняя навигация ——— */}
         {!isAbout && (
