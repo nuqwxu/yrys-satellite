@@ -37,7 +37,7 @@ export function useSimulation() {
     let lastPaint = 0;
     const frame = (now: number) => {
       const engine = engineRef.current;
-      const dt = Math.min(0.25, (now - prev) / 1000);
+      const dt = Math.max(0, Math.min(0.25, (now - prev) / 1000));
       prev = now;
       acc += dt * speedRef.current;
       let steps = Math.floor(acc);
