@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -84,16 +84,24 @@ function makeCanvasTexture(size: number, draw: (c: CanvasRenderingContext2D, s: 
   return tex;
 }
 
-export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
+interface Props {
+  engineRef: RefObject<SimEngine>;
+  /** режим первого экрана: только спутник на прозрачном фоне, без панели, подписей и масштабирования колесом */
+  hero?: boolean;
+  /** что показать, если WebGL отказал уже после запуска */
+  fallback?: ReactNode;
+}
+
+export function Scene3D({ engineRef, hero = false, fallback }: Props) {
   const { t, lang } = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const [view, setView] = useState<View>('all');
+  const [view, setView] = useState<View>(hero ? 'sat' : 'all');
   // на телефоне подписи не помещаются рядом с моделью — по умолчанию выключены
   const [labels, setLabels] = useState(() => window.innerWidth >= 760);
   const [failed, setFailed] = useState(false);
-  const viewRef = useRef<{ view: View; changed: boolean }>({ view: 'all', changed: true });
+  const viewRef = useRef<{ view: View; changed: boolean }>({ view: hero ? 'sat' : 'all', changed: true });
   const labelsRef = useRef(labels);
   labelsRef.current = labels;
   const hudText = useRef({ alt: t('tile.altitude'), d: t('tile.balloonD'), km: t('u.km'), m: t('u.m'), lang });
@@ -107,7 +115,7 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
     const host = hostRef.current!;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: hero });
     } catch {
       setFailed(true); // WebGL выключен или видеодрайвер в чёрном списке
       return;
@@ -141,6 +149,18 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
     controls.minDistance = 2.5;
     controls.maxDistance = 45;
     controls.target.set(0, 6, 0);
+    let heroVisible = true;
+    let heroIO: IntersectionObserver | undefined;
+    if (hero) {
+      renderer.setClearColor(0x000000, 0);
+      controls.enableZoom = false; // колесо мыши должно прокручивать страницу, а не модель
+      if (window.matchMedia?.('(pointer: coarse)').matches) controls.enabled = false; // на телефоне палец листает страницу
+      renderer.domElement.style.touchAction = 'pan-y';
+      if (typeof IntersectionObserver !== 'undefined') {
+        heroIO = new IntersectionObserver((es) => { heroVisible = es.some((e) => e.isIntersecting); });
+        heroIO.observe(host); // вне экрана сцену не рисуем
+      }
+    }
 
     // — свет: Солнце с тенями + рассеянный свет неба —
     const hemi = new THREE.HemisphereLight('#cfe1ff', '#4a4f45', 0.9);
@@ -579,6 +599,7 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
     resize();
 
     const frame = (now: number) => {
+      if (hero && !heroVisible) { prev = now; raf = requestAnimationFrame(frame); return; }
       const dt = Math.max(0, Math.min(0.1, (now - prev) / 1000)); // метка кадра может быть раньше момента запуска
       prev = now;
       const engine = engineRef.current;
@@ -678,7 +699,8 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
       const sway = moving ? 0.035 : landed > 0.5 ? 0 : 0.008;
       train.rotation.z = Math.sin(time * 0.9) * sway;
       train.rotation.x = Math.cos(time * 0.7) * sway;
-      if (moving && vr.view !== 'exploded') sat.rotation.y += dt * 0.12;
+      if (hero) sat.rotation.y += dt * 0.22;
+      else if (moving && vr.view !== 'exploded') sat.rotation.y += dt * 0.12;
 
       // стартовая площадка уходит вниз в первые 150 м
       ground.position.y = GROUND_Y - Math.min(agl, 150) * 0.5;
@@ -710,7 +732,7 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
       else desiredTarget.set(0, sat.position.y + (vr.view === 'exploded' ? 0 : -0.1), 0);
       if (vr.changed) {
         vr.changed = false;
-        const dist = vr.view === 'all' ? 27 : vr.view === 'sat' ? 5.4 : 7.4;
+        const dist = hero ? 4.3 : vr.view === 'all' ? 27 : vr.view === 'sat' ? 5.4 : 7.4;
         tmp.copy(camera.position).sub(controls.target).setLength(dist);
         if (vr.view !== 'all' && tmp.y < dist * 0.2) tmp.y = dist * 0.28;
         controls.target.copy(desiredTarget);
@@ -722,6 +744,11 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
       }
       controls.update();
       sky.position.copy(camera.position);
+      if (hero) {
+        // на первом экране остаётся только спутник: небо, площадка, аэростат и парашют скрыты
+        for (const c of scene.children) if (c !== train && !(c as THREE.Light).isLight) c.visible = false;
+        for (const c of train.children) c.visible = c === sat;
+      }
       renderer.render(scene, camera);
 
       // подписи
@@ -757,6 +784,7 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      heroIO?.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       controls.dispose();
       scene.traverse((o) => {
@@ -772,9 +800,10 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [engineRef]);
+  }, [engineRef, hero]);
 
-  if (failed) return <SceneFallback />;
+  if (failed) return fallback ?? <SceneFallback />;
+  if (hero) return <div className="scene hero"><div className="scene-canvas" ref={hostRef} /></div>;
 
   return (
     <div className="scene">

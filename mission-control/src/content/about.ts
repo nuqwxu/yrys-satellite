@@ -1,22 +1,162 @@
 /**
- * Содержимое вкладки «О проекте», которое команда заполняет сама.
+ * ВСЕ ТЕКСТЫ ВКЛАДКИ «О ПРОЕКТЕ» — на русском и английском.
  *
- * TEAM   — впишите имена участников (поле name). Пока name пустое, на сайте показана заглушка.
- * PHOTOS — файлы лежат в public/photos/. Замените их своими фотографиями с теми же именами
- *          (JPEG, соотношение сторон 4:3, от 1200×900). Подписи — в src/i18n.ts, ключи about.photo.*.
+ * Это заглушки: перепишите их своими словами. Код менять не нужно, только строки ниже.
+ *
+ * Как писать:
+ *   • от первого лица («мы»), короткими простыми фразами;
+ *   • [[двойные квадратные скобки]] выделяют слова лавандовым цветом;
+ *   • {слово} в фигурных скобках — число, которое подставляет симулятор. Сами числа сюда не пишите:
+ *     они меняются вместе с настройками полёта. Что доступно в каждом тексте, написано рядом.
+ *
+ * Если поменяли русский текст — поправьте и английский (блок en ниже), структура у них одинаковая.
  */
-import type { Key } from '../i18n';
 
-export const TEAM: { name: string; role: Key }[] = [
-  { name: '', role: 'about.team.r1' },
-  { name: '', role: 'about.team.r2' },
-  { name: '', role: 'about.team.r3' },
-  { name: '', role: 'about.team.r4' },
-];
+/** Номера деталей на рисунке «Что внутри». Порядок и id не меняйте: к ним привязан рисунок. */
+export type PartId = 'bme280' | 'lora' | 'gps' | 'esp32' | 'sd' | 'ina219' | 'battery' | 'ds18b20';
 
-export const PHOTOS: { file: string; caption: Key }[] = [
-  { file: 'assembly.jpg', caption: 'about.photo.assembly' },
-  { file: 'electronics.jpg', caption: 'about.photo.electronics' },
-  { file: 'team.jpg', caption: 'about.photo.team' },
-  { file: 'launch.jpg', caption: 'about.photo.launch' },
-];
+export interface AboutText {
+  earth: {
+    /** Главная фраза первого экрана. {alt} — высота разрыва оболочки, км. */
+    phrase: string;
+    /** Одна строка мелким текстом: что за проект и конкурс. */
+    note: string;
+    /** Надпись на единственной кнопке. */
+    cta: string;
+    /** Подсказка у края Земли. */
+    hint: string;
+  };
+  why: {
+    /** Манифест: один абзац, три цели вплетены в текст. */
+    text: string;
+  };
+  ascent: {
+    title: string;
+    /** Пояснение, что цифры — расчёт. */
+    note: string;
+    /** Подпись у шкалы: текущая высота. */
+    now: string;
+    /** Остановка на земле. {rate} — средняя скорость подъёма, м/с. */
+    ground: { title: string; text: string };
+    /** Остановка в тропопаузе. {temp} — температура снаружи, °C; {inside} — температура в корпусе, °C. */
+    tropopause: { title: string; text: string };
+    /** Остановка про связь. {dist} — расстояние до наземной станции, км; {rssi} — уровень сигнала, дБм. */
+    link: { title: string; text: string };
+    /** Остановка на вершине. {alt} — высота, км; {dia} — диаметр оболочки, м; {land} — скорость у земли, м/с; {time} — длительность полёта, ч:мм. */
+    burst: { title: string; text: string };
+  };
+  inside: {
+    title: string;
+    lead: string;
+    /** Мелкая подпись под рисунком. */
+    note: string;
+    /** Подписи к деталям: название (моноширинным) и одна фраза о том, что деталь делает. */
+    parts: Record<PartId, { name: string; role: string }>;
+  };
+  log: {
+    title: string;
+    /** Метки записей журнала. */
+    ok: string;
+    problem: string;
+  };
+}
+
+export const ABOUT: Record<'ru' | 'en', AboutText> = {
+  ru: {
+    earth: {
+      phrase: 'Мы собрали спутник размером с кубик Рубика и отправим его на высоту [[{alt} км]]',
+      note: 'YRYS — школьный CubeSat на стратосферном аэростате. Наш проект для конкурса Satellite Launch.',
+      cta: 'Запустить полёт',
+      hint: 'Листайте вниз — поднимемся в стратосферу',
+    },
+    why: {
+      text: 'Мы хотим узнать, [[как меняется воздух]] от земли до стратосферы, проверить, [[дойдёт ли радиосигнал]] за десятки километров, и [[сохранить каждое измерение]] — даже если связь пропадёт.',
+    },
+    ascent: {
+      title: 'Подъём',
+      note: 'Все цифры здесь — расчёт нашего симулятора, а не данные настоящего полёта.',
+      now: 'сейчас',
+      ground: {
+        title: 'Старт',
+        text: 'Отпускаем аэростат. На борту уже всё работает: компьютер раз в секунду опрашивает датчики, GPS ловит спутники, радио шлёт первые пакеты, карта памяти пишет каждую строку. Поднимаемся со скоростью около {rate} м/с.',
+      },
+      tropopause: {
+        title: 'Самое холодное место',
+        text: 'За бортом {temp} °C. Наш датчик по паспорту работает до −40 °C, поэтому такие показания мы помечаем как неточные. Аккумулятор не любит холод, но в корпусе теплее: там {inside} °C, и питания хватает.',
+      },
+      link: {
+        title: 'Связь с землёй',
+        text: 'До наземной станции уже {dist} км. Данные идут по радио LoRa: медленно, зато далеко. Сигнал слабый, {rssi} дБм, но приёмник его ещё слышит. Если пакет потеряется, запись всё равно останется на карте памяти.',
+      },
+      burst: {
+        title: 'Оболочка лопается',
+        text: 'Чем выше, тем сильнее раздувается оболочка. На высоте {alt} км она достигает {dia} м в диаметре и рвётся. Раскрывается парашют, и спутник идёт вниз. У земли его скорость около {land} м/с. Весь полёт занимает {time}.',
+      },
+    },
+    inside: {
+      title: 'Что внутри',
+      lead: 'Спутник — это куб со стороной 10 см. Вот что мы в него кладём.',
+      note: 'Рисунок условный: при сборке детали могут встать иначе.',
+      parts: {
+        bme280: { name: 'BME280', role: 'Меряет температуру, давление и влажность снаружи.' },
+        lora: { name: 'LoRa SX1278', role: 'Передаёт данные на землю по радио.' },
+        gps: { name: 'GPS NEO-6M', role: 'Определяет координаты, высоту и точное время.' },
+        esp32: { name: 'ESP32', role: 'Бортовой компьютер: опрашивает датчики и управляет остальным.' },
+        sd: { name: 'MicroSD', role: 'Хранит все измерения, даже когда связи нет.' },
+        ina219: { name: 'INA219', role: 'Следит за напряжением и током аккумулятора.' },
+        battery: { name: 'Li-ion 18650', role: 'Питает весь спутник.' },
+        ds18b20: { name: 'DS18B20', role: 'Меряет температуру внутри, рядом с аккумулятором.' },
+      },
+    },
+    log: { title: 'Журнал сборки', ok: 'успех', problem: 'проблема' },
+  },
+
+  en: {
+    earth: {
+      phrase: 'We built a satellite the size of a Rubik’s cube and will send it up to [[{alt} km]]',
+      note: 'YRYS is a school CubeSat on a stratospheric balloon. Our project for the Satellite Launch competition.',
+      cta: 'Start the flight',
+      hint: 'Scroll down — we will climb to the stratosphere',
+    },
+    why: {
+      text: 'We want to learn [[how the air changes]] from the ground to the stratosphere, to check [[whether a radio signal gets through]] across tens of kilometres, and to [[keep every measurement]] — even if the link drops.',
+    },
+    ascent: {
+      title: 'Ascent',
+      note: 'Every number here is computed by our simulator. It is not data from a real flight.',
+      now: 'now',
+      ground: {
+        title: 'Launch',
+        text: 'We let the balloon go. Everything on board is already running: the computer polls the sensors once a second, the GPS finds satellites, the radio sends its first packets, the memory card writes every line. We climb at about {rate} m/s.',
+      },
+      tropopause: {
+        title: 'The coldest place',
+        text: 'It is {temp} °C outside. Our sensor is rated down to −40 °C, so we flag these readings as less accurate. The battery dislikes cold, but it is warmer inside the box: {inside} °C, and there is enough power.',
+      },
+      link: {
+        title: 'Link to the ground',
+        text: 'The ground station is already {dist} km away. Data travels over LoRa radio: slow, but far. The signal is weak, {rssi} dBm, yet the receiver still hears it. If a packet is lost, the record still stays on the memory card.',
+      },
+      burst: {
+        title: 'The balloon bursts',
+        text: 'The higher we go, the more the balloon swells. At {alt} km it reaches {dia} m across and tears. The parachute opens and the satellite heads down. Near the ground it falls at about {land} m/s. The whole flight takes {time}.',
+      },
+    },
+    inside: {
+      title: 'What is inside',
+      lead: 'The satellite is a cube with 10 cm sides. Here is what we put in it.',
+      note: 'The drawing is schematic: parts may sit differently in the real build.',
+      parts: {
+        bme280: { name: 'BME280', role: 'Measures temperature, pressure and humidity outside.' },
+        lora: { name: 'LoRa SX1278', role: 'Sends data to the ground by radio.' },
+        gps: { name: 'GPS NEO-6M', role: 'Finds position, altitude and exact time.' },
+        esp32: { name: 'ESP32', role: 'On-board computer: polls the sensors and runs the rest.' },
+        sd: { name: 'MicroSD', role: 'Keeps every measurement, even with no link.' },
+        ina219: { name: 'INA219', role: 'Watches battery voltage and current.' },
+        battery: { name: 'Li-ion 18650', role: 'Powers the whole satellite.' },
+        ds18b20: { name: 'DS18B20', role: 'Measures temperature inside, next to the battery.' },
+      },
+    },
+    log: { title: 'Build log', ok: 'success', problem: 'problem' },
+  },
+};
