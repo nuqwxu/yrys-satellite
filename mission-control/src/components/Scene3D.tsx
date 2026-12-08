@@ -90,7 +90,8 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
   const hudRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [view, setView] = useState<View>('all');
-  const [labels, setLabels] = useState(true);
+  // на телефоне подписи не помещаются рядом с моделью — по умолчанию выключены
+  const [labels, setLabels] = useState(() => window.innerWidth >= 760);
   const [failed, setFailed] = useState(false);
   const viewRef = useRef<{ view: View; changed: boolean }>({ view: 'all', changed: true });
   const labelsRef = useRef(labels);

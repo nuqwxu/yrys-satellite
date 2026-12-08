@@ -3,9 +3,8 @@ import { fmt, useT, type Key } from '../i18n';
 import { downloadText, framesToCsv } from '../sim/report';
 import { encodeFrame, parseLine, type ParseResult, type TelemetryFrame } from '../telemetry/protocol';
 import { SerialSource, serialSupported } from '../telemetry/serialSource';
-import { TimeChart } from './Charts';
-import { Tile } from './FlightPage';
-import { MapView } from './MapView';
+import { MapView, TimeChart } from './Lazy';
+import { Tile } from './Tile';
 
 const SAMPLE = encodeFrame({
   seq: 42, t: 210, lat: 51.0931, lon: 71.4412, alt: 1320, tempExt: 8.4, pressure: 861.2, humidity: 47.5,
