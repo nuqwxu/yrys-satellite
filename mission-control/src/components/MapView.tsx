@@ -35,9 +35,9 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
-    const predicted = L.polyline([], { color: '#a5a58d', weight: 2, dashArray: '6 6', opacity: 0.9 }).addTo(map);
-    const sight = L.polyline([], { color: '#0aac23', weight: 1.5, dashArray: '2 6' }).addTo(map);
-    const track = L.polyline([], { color: '#52a2e0', weight: 3 }).addTo(map);
+    const predicted = L.polyline([], { color: '#7b8197', weight: 2, dashArray: '6 6', opacity: 0.9 }).addTo(map);
+    const sight = L.polyline([], { color: '#3ecf8e', weight: 1.5, dashArray: '2 6' }).addTo(map);
+    const track = L.polyline([], { color: '#5fa8ff', weight: 3 }).addTo(map);
     const lost = L.layerGroup().addTo(map);
     const station = L.marker([0, 0], { icon: dot('mk-station', 16), zIndexOffset: 500 }).addTo(map);
     const predLanding = L.marker([0, 0], { icon: dot('mk-pred', 16) }).addTo(map);
@@ -79,10 +79,10 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
     const el = l.sat.getElement()?.firstElementChild;
     if (el) el.className = `mk ${data.landed ? 'mk-landed' : 'mk-sat'}`;
     l.sight.setLatLngs(data.current ? [data.launch, data.current] : []);
-    l.sight.setStyle({ color: data.linkOk === false ? '#dc3c3d' : '#0aac23' });
+    l.sight.setStyle({ color: data.linkOk === false ? '#ff6b6b' : '#3ecf8e' });
     l.lost.clearLayers();
     for (const p of data.lost ?? []) {
-      L.circleMarker(p, { radius: 3, color: '#dc3c3d', weight: 0, fillOpacity: 0.9 }).addTo(l.lost);
+      L.circleMarker(p, { radius: 3, color: '#ff6b6b', weight: 0, fillOpacity: 0.9 }).addTo(l.lost);
     }
   }, [data, t]);
 
@@ -90,9 +90,9 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
     <div className="map-wrap">
       <div className="map" ref={hostRef} />
       <div className="map-legend">
-        <span><i className="lg-line" style={{ background: '#52a2e0' }} />{t(live ? 'map.trackLive' : 'map.track')}</span>
+        <span><i className="lg-line" style={{ background: '#5fa8ff' }} />{t(live ? 'map.trackLive' : 'map.track')}</span>
         {data.predicted && <span><i className="lg-line lg-dash" />{t('map.predicted')}</span>}
-        {data.lost && <span><i className="lg-dot" style={{ background: '#dc3c3d' }} />{t('map.lost')}</span>}
+        {data.lost && <span><i className="lg-dot" style={{ background: '#ff6b6b' }} />{t('map.lost')}</span>}
       </div>
     </div>
   );
