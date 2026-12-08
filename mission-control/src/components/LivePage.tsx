@@ -65,46 +65,59 @@ export function LivePage() {
     () => frames.slice(-400).map((f) => ({ tMin: f.t / 60, alt: f.alt === null ? null : f.alt / 1000, tempExt: f.tempExt, tempInt: f.tempInt })),
     [frames],
   );
-  /** Плитка с показанием приёмника: пока данных нет — прочерк без единицы измерения. */
-  const cell = (label: string, x: number | null | undefined, d: number, unit: string, note?: string) => {
-    const has = x !== null && x !== undefined;
-    return <Tile label={label} value={has ? fmt(x, d, lang) : '—'} unit={has ? unit : undefined} note={note} />;
-  };
+  const v = (x: number | null | undefined, d: number) => (x === null || x === undefined ? '—' : fmt(x, d, lang)); // прочерк, а не «нет данных»: иначе текст склеивается с единицей
 
   return (
     <div className="page live">
-      {/* единственная рамка на вкладке: подключение приёмника */}
-      <section className="panel wide live-connect">
-        <div>
-          <h2>{t('live.title')}</h2>
-          <p className="lead">{t('live.intro')}</p>
+      <section className="panel">
+        <h2>{t('live.title')}</h2>
+        <p className="lead">{t('live.intro')}</p>
+        <div className={`alert ${status === 'on' ? 'ok' : status === 'error' ? 'bad' : ''}`}>
+          {status === 'on' ? `✓ ${t('live.connected')}` : status === 'error' ? `✕ ${t('live.error')}` : `• ${t('live.disconnected')}`}
         </div>
-        <div className="live-action">
-          <div className={`alert ${status === 'on' ? 'ok' : status === 'error' ? 'bad' : ''}`}>
-            {status === 'on' ? `✓ ${t('live.connected')}` : status === 'error' ? `✕ ${t('live.error')}` : `• ${t('live.disconnected')}`}
-          </div>
-          {serialSupported() ? (
-            status === 'on'
-              ? <button className="btn big" onClick={disconnect}>{t('live.disconnect')}</button>
-              : <button className="btn primary big" onClick={connect}>{t('live.connect')}</button>
-          ) : (
-            <div className="alert warn">! {t('live.unsupported')}</div>
-          )}
+        {serialSupported() ? (
+          status === 'on'
+            ? <button className="btn" onClick={disconnect}>{t('live.disconnect')}</button>
+            : <button className="btn primary" onClick={connect}>{t('live.connect')}</button>
+        ) : (
+          <div className="alert warn">! {t('live.unsupported')}</div>
+        )}
+
+        <h3>{t('live.format')}</h3>
+        <code className="packet">$YRYS,seq,t,lat,lon,alt,tExt,press,hum,tInt,vbat,flags*CS;RSSI=…;SNR=…</code>
+        <p className="muted">{t('live.fields')}</p>
+
+        <h3>{t('live.steps')}</h3>
+        <ol className="steps">
+          <li>{t('live.step1')}</li>
+          <li>{t('live.step2')}</li>
+          <li>{t('live.step3')}</li>
+        </ol>
+
+        <h3>{t('live.test')}</h3>
+        <p className="muted">{t('live.testHint')}</p>
+        <textarea value={test} onChange={(e) => setTest(e.target.value)} rows={3} spellCheck={false} aria-label={t('live.test')} />
+        <div className="btn-row">
+          <button className="btn" onClick={() => test.split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => onLine(s, parseLine(s)))}>
+            {t('live.parse')}
+          </button>
+          <button className="btn ghost" onClick={() => setTest(SAMPLE)}>{t('live.sample')}</button>
         </div>
       </section>
 
       <section className="panel">
         <h2>{t('live.last')} <span className="badge live">{t('live.badge')}</span></h2>
+        <p className="muted">{t('live.realData')}</p>
         <div className="tiles">
           <Tile label={t('live.frames')} value={String(frames.length)} note={`${t('live.bad')}: ${bad}`} tone={bad ? 'warn' : undefined} />
-          {cell(t('tile.link'), last?.rssi, 0, t('u.dbm'), last?.snr !== null && last?.snr !== undefined ? `SNR ${fmt(last.snr, 1, lang)} ${t('u.db')}` : undefined)}
-          {cell(t('tile.altitude'), last?.alt, 0, t('u.m'))}
-          {cell(t('tile.coords'), last?.lat, 4, '°', last?.lon !== null && last?.lon !== undefined ? `${fmt(last.lon, 4, lang)}°` : undefined)}
-          {cell(t('tile.tempExt'), last?.tempExt, 1, '°C')}
-          {cell(t('tile.pressure'), last?.pressure, 1, t('u.hpa'))}
-          {cell(t('tile.humidity'), last?.humidity, 0, '%')}
-          {cell(t('tile.tempInt'), last?.tempInt, 1, '°C')}
-          {cell(t('tile.battery'), last?.vbat, 2, t('u.v'))}
+          <Tile label={t('tile.link')} value={v(last?.rssi, 0)} unit={t('u.dbm')} note={`SNR ${v(last?.snr, 1)} ${t('u.db')}`} />
+          <Tile label={t('tile.altitude')} value={last ? v(last.alt, 0) : '—'} unit={t('u.m')} />
+          <Tile label={t('tile.coords')} value={last ? `${v(last.lat, 4)}°` : '—'} note={last ? `${v(last.lon, 4)}°` : ''} />
+          <Tile label={t('tile.tempExt')} value={last ? v(last.tempExt, 1) : '—'} unit="°C" />
+          <Tile label={t('tile.pressure')} value={last ? v(last.pressure, 1) : '—'} unit={t('u.hpa')} />
+          <Tile label={t('tile.humidity')} value={last ? v(last.humidity, 0) : '—'} unit="%" />
+          <Tile label={t('tile.tempInt')} value={last ? v(last.tempInt, 1) : '—'} unit="°C" />
+          <Tile label={t('tile.battery')} value={last ? v(last.vbat, 2) : '—'} unit={t('u.v')} />
         </div>
         <div className="btn-row">
           <button className="btn" disabled={!frames.length} onClick={() => downloadText('yrys_LIVE_packets.csv', framesToCsv(frames, 'LIVE'))}>
@@ -132,33 +145,6 @@ export function LivePage() {
           />
         </div>
         <LiveCharts rows={rows} />
-      </section>
-
-      <section className="panel wide live-how">
-        <div>
-          <h3>{t('live.steps')}</h3>
-          <ol className="steps">
-            <li>{t('live.step1')}</li>
-            <li>{t('live.step2')}</li>
-            <li>{t('live.step3')}</li>
-          </ol>
-        </div>
-        <div>
-          <h3>{t('live.format')}</h3>
-          <code className="packet">$YRYS,seq,t,lat,lon,alt,tExt,press,hum,tInt,vbat,flags*CS;RSSI=…;SNR=…</code>
-          <p className="muted">{t('live.fields')}</p>
-        </div>
-        <div>
-          <h3>{t('live.test')}</h3>
-          <p className="muted">{t('live.testHint')}</p>
-          <textarea value={test} onChange={(e) => setTest(e.target.value)} rows={3} spellCheck={false} aria-label={t('live.test')} />
-          <div className="btn-row">
-            <button className="btn" onClick={() => test.split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => onLine(s, parseLine(s)))}>
-              {t('live.parse')}
-            </button>
-            <button className="btn ghost" onClick={() => setTest(SAMPLE)}>{t('live.sample')}</button>
-          </div>
-        </div>
       </section>
     </div>
   );

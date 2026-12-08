@@ -103,15 +103,13 @@ export function App() {
     return () => ro.disconnect();
   }, [tab, lang, faultCount]);
   const isAbout = tab === 'about';
-  // пульт симулятора (таймер, скорость, запуск) не нужен на первой странице и на вкладке настоящего приёмника
-  const hasConsole = !isAbout && tab !== 'live';
   const canStart = !engine.finished && sim.prediction.canFly;
   const primaryLabel = running ? t('ctl.pause') : phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume');
   const onPrimary = running ? sim.pause : sim.start;
 
   return (
     <LangContext.Provider value={ctx}>
-      <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${hasConsole ? '' : 'no-console'} ${scrolled ? 'is-scrolled' : ''}`}>
+      <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${scrolled ? 'is-scrolled' : ''}`}>
         <SpaceBackdrop page={tab} />
         <header className="nav">
           <a className="brand" href="#about" onClick={(e) => { e.preventDefault(); setTab('about'); }} aria-label="YRYS Mission Control">
@@ -131,7 +129,7 @@ export function App() {
             ))}
           </div>
           <div className="nav-right">
-            {hasConsole && (
+            {!isAbout && (
               <div className="nav-clock" aria-hidden="true">
                 <b>T+{fmtTime(engine.t)}</b>
                 <span>{t(`phase.short.${phase}` as Key)}</span>
@@ -144,7 +142,7 @@ export function App() {
           </div>
         </header>
 
-        {hasConsole && (
+        {!isAbout && (
           <>
             <section className="hero" aria-label={t('ctl.time')}>
               <div className="clock">
@@ -169,9 +167,7 @@ export function App() {
                 </div>
                 <button className="btn quiet" onClick={sim.finish} disabled={!canStart}>{t('ctl.finish')}</button>
                 <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
-                {engine.finished
-                  ? tab !== 'report' && <a className="btn primary" href="#report">{t('ctl.report')} →</a>
-                  : <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>}
+                <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>
               </div>
             </section>
             {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
@@ -206,16 +202,12 @@ export function App() {
         </footer>
 
         {/* ——— телефон: управление полётом и нижняя навигация ——— */}
-        {hasConsole && (
+        {!isAbout && (
           <div className="dock">
-            {engine.finished ? (
-              <a className="btn primary dock-main" href="#report">{t('ctl.report')} →</a>
-            ) : (
-              <button className="btn primary dock-main" onClick={onPrimary} disabled={!running && !canStart}>
-                {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-                {primaryLabel}
-              </button>
-            )}
+            <button className="btn primary dock-main" onClick={onPrimary} disabled={!running && !canStart}>
+              {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              {primaryLabel}
+            </button>
             <button className="btn icon" onClick={sim.reset} aria-label={t('ctl.reset')}><RotateCcw size={18} aria-hidden="true" /></button>
             <button className="btn icon" onClick={sim.finish} disabled={!canStart} aria-label={t('ctl.finish')}><SkipForward size={18} aria-hidden="true" /></button>
             <select className="dock-speed" value={sim.speed} onChange={(e) => sim.setSpeed(Number(e.target.value))} aria-label={t('ctl.speed')}>

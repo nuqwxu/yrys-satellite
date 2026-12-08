@@ -478,6 +478,10 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
 .report-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
 .report-actions h2 { flex-basis: 100%; margin-bottom: var(--s-2); }
 .report-foot .sim-stamp { margin: var(--s-4) 0; }
+.sign { display: flex; gap: var(--s-7); flex-wrap: wrap; margin: var(--s-5) 0 0; }
+.sign dt { font-size: var(--fs-1); color: var(--text-3); }
+.sign dd { margin: var(--s-1) 0 0; font: 500 var(--fs-3) var(--mono); min-height: 28px; }
+.sign-line { width: 260px; max-width: 100%; border-bottom: 1px solid var(--text-2); }
 /* чек-лист научных задач со штампами */
 .checklist { list-style: none; margin: 0; padding: 0; }
 .checklist li { display: grid; grid-template-columns: minmax(0, 1fr) auto 150px; gap: var(--s-4); align-items: center; padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
@@ -923,28 +927,12 @@ mark { background: none; color: var(--accent); }
 .honest { background: none; border-radius: 0; padding: 0 0 0 var(--s-5); }
 .counters div { background: none; border-radius: 0; text-align: left; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 
-/* Приёмник: в рамке только подключение (действие); показания и карта открыты; инструкция внизу в три колонки */
-.live { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) !important; }
-.is-console.no-console main { padding-top: var(--s-7); }
-.page.live > .panel.live-connect { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-6); display: flex; justify-content: space-between; align-items: center; gap: var(--s-5) var(--s-7); flex-wrap: wrap; }
-.live-connect > div:first-child { flex: 1 1 420px; }
-.live-connect h2 { margin-bottom: var(--s-3) !important; }
-.live-connect .lead { margin: 0; font-size: var(--fs-2); }
-.live-action { display: grid; gap: var(--s-3); justify-items: start; }
-.live-action .alert { margin: 0; }
-.live .tiles { margin-top: var(--s-2); }
+/* Приёмник: все блоки открыты, без рамок */
+.live .tiles { margin-top: var(--s-5); }
 .live .live-map { margin-bottom: var(--s-6); }
 .live .btn-row { margin-top: var(--s-5); }
-.live-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-7); border-top: 1px solid var(--line) !important; padding-top: var(--s-7) !important; }
-.live-how h3 { margin-top: 0; color: var(--text); font-size: var(--fs-3); font-weight: 600; }
-.sign { margin-top: var(--s-5); color: var(--text-2); font-size: var(--fs-3); }
-/* заглушка вместо 3D не занимает пол-экрана */
-.p-scene .scene.scene-fallback { min-height: 0; height: auto; flex: none; padding: var(--s-6) var(--s-5); }
-.flight:has(.scene-fallback) { grid-template-rows: auto auto auto; }
 
 @media (max-width: 1150px) {
-  .live { grid-template-columns: minmax(0, 1fr) !important; }
-  .live-how { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .systems > .panel:nth-child(n) { padding: 0 !important; border-left: 0 !important; }
   .systems > .panel + .panel:not(.breakit) { border-top: 1px solid var(--line) !important; padding-top: var(--s-7) !important; }
   .systems > .breakit { padding-right: 0 !important; }
@@ -960,10 +948,6 @@ mark { background: none; color: var(--accent); }
   .report .story { font-size: var(--fs-4); }
   .profile-tag.peak { transform: translate(-50%, -190%); }
   .systems > .breakit { padding-right: 0 !important; }
-  .page.live > .panel.live-connect { padding: var(--s-4); }
-  .live-action, .live-action .btn { width: 100%; }
-  .no-console .site-footer { --foot-pb: calc(var(--bnav-h) + var(--s-4)); }
-  .is-console.no-console main { padding-top: var(--s-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
