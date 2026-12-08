@@ -4,7 +4,7 @@ import { fmt, fmtTime, useT, type Key } from '../i18n';
 import { FAULT_IDS } from '../sim/engine';
 import { capacityFactor } from '../sim/power';
 import { chartRows } from '../sim/series';
-import { TimeChart } from './Charts';
+import { TimeChart } from './Lazy';
 
 function Row({ k, v }: { k: string; v: string }) {
   return (

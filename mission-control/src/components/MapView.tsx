@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useT } from '../i18n';
 
 export interface MapData {
@@ -43,10 +44,11 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
     const sat = L.marker([0, 0], { icon: dot('mk-sat', 18), zIndexOffset: 1000 }).addTo(map);
     map.setView([51.09, 71.42], 9);
     layers.current = { map, predicted, track, sight, lost, station, sat, predLanding };
-    const ro = new ResizeObserver(() => map.invalidateSize());
+    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
     ro.observe(hostRef.current!);
     return () => {
       ro.disconnect();
+      map.stop(); // без этого анимация масштаба срабатывает уже на удалённой карте
       map.remove();
       layers.current = null;
     };
@@ -58,8 +60,8 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
     if (!l) return;
     const pts: [number, number][] = [data.launch, ...(data.predicted ?? []), ...data.track];
     const b = L.latLngBounds(pts);
-    if (pts.length > 1 && b.getNorthEast().distanceTo(b.getSouthWest()) > 200) l.map.fitBounds(b, { padding: [36, 36] });
-    else l.map.setView(data.launch, 11);
+    if (pts.length > 1 && b.getNorthEast().distanceTo(b.getSouthWest()) > 200) l.map.fitBounds(b, { padding: [36, 36], animate: false });
+    else l.map.setView(data.launch, 11, { animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 

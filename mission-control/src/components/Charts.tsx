@@ -5,6 +5,8 @@ import { fmt, useT } from '../i18n';
 /** Цвета рядов: проверены на различимость (в т. ч. при дальтонизме) на тёмном фоне панели. */
 export const SERIES = ['#338ced', '#e76624', '#00a888'] as const;
 
+const AXIS_TICK = { fill: '#98989d', fontSize: 12, fontFamily: "'JetBrains Mono', ui-monospace, monospace" };
+
 export interface SeriesDef {
   key: string;
   name: string;
@@ -37,22 +39,22 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
         <div className="chart-empty" style={{ height }}>{t(live ? 'ch.emptyLive' : 'ch.empty')}</div>
       ) : (
         <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: -8 }}>
+          <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -4 }}>
             <CartesianGrid stroke="rgba(255,255,255,0.07)" vertical={false} />
             <XAxis
               dataKey="tMin" type="number" domain={[live ? 'dataMin' : 0, 'dataMax']} tickCount={6}
-              tick={{ fill: '#98989d', fontSize: 11 }} stroke="rgba(255,255,255,0.16)" tickLine={false}
+              tick={AXIS_TICK} stroke="rgba(255,255,255,0.16)" tickLine={false}
               tickFormatter={(v: number) => String(Math.round(v))}
             />
             <YAxis
-              domain={domain ?? ['auto', 'auto']} width={52} tick={{ fill: '#98989d', fontSize: 11 }}
+              domain={domain ?? ['auto', 'auto']} width={58} tick={AXIS_TICK}
               stroke="rgba(255,255,255,0.16)" tickLine={false} axisLine={false}
               tickFormatter={(v: number) => fmt(v, Math.abs(v) >= 100 ? 0 : Math.min(digits, tickDigits), lang)}
             />
             <Tooltip
               isAnimationActive={false}
               cursor={{ stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }}
-              contentStyle={{ background: 'rgba(44,44,46,0.96)', border: 'none', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.45)', fontSize: 12 }}
+              contentStyle={{ background: 'rgba(44,44,46,0.96)', border: 'none', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.45)', fontSize: 14 }}
               labelStyle={{ color: '#98989d' }}
               itemStyle={{ color: '#f5f5f7' }}
               labelFormatter={(v) => `${t('ch.time')}: ${fmt(Number(v), 1, lang)}`}
