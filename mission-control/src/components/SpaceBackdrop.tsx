@@ -25,7 +25,8 @@ export function SpaceBackdrop({ page }: { page: string }) {
       const half = Math.min(window.innerWidth / 2, r * 0.9);
       const drop = r - Math.sqrt(r * r - half * half);
       const atEnd = LIMB - ((footer?.offsetHeight ?? 0) + drop + 24); // в конце край Земли встаёт выше подвала
-      const shift = Math.min(window.scrollY, HIDE, atEnd + Math.max(0, left));
+      // на вкладках пульта текст лежит прямо на фоне, поэтому там Земля появляется только в конце страницы
+      const shift = Math.min(page === 'about' ? window.scrollY : HIDE, HIDE, atEnd + Math.max(0, left));
       root.style.setProperty('--earth-shift', `${shift.toFixed(1)}px`);
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };

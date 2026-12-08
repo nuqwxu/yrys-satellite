@@ -850,6 +850,83 @@ mark { background: none; color: var(--accent); }
   .log-item { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
 }
 
+/* ——— воздух и разные формы блоков на вкладках пульта ———
+   Рамка-карточка осталась только там, где она что-то значит: 3D-сцена и карта (это «окна»), плашка запуска (действие),
+   прогноз в настройках (главный результат). Остальное лежит прямо на фоне и отделяется отступами и тонкими линиями. */
+.is-console .hero, .is-console main { padding-left: max(var(--s-6), calc((100vw - 1320px) / 2)); padding-right: max(var(--s-6), calc((100vw - 1320px) / 2)); }
+.is-console .hero { padding-top: var(--s-7); padding-bottom: var(--s-5); }
+.is-console main { padding-top: var(--s-5); }
+.is-console .page { gap: var(--s-7) var(--s-7); }
+:is(.systems, .settings, .models, .report, .live) > .panel:not(.forecast, .prelaunch, .breakit), .flight > :is(.p-tiles, .p-charts) {
+  background: none; border: 0; border-radius: 0; padding: 0;
+}
+:is(.systems, .settings, .models, .live) > .panel > h2:first-child, .p-charts > h2 { font-size: var(--fs-4); letter-spacing: -0.025em; margin-bottom: var(--s-5); }
+.panel h2.sub { margin-top: var(--s-7); }
+
+/* Полёт: телеметрия — открытая сетка, графики — под линией */
+.flight { gap: var(--s-6) var(--s-7); }
+.p-tiles > h2 { color: var(--text-3); font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+.p-charts { border-top: 1px solid var(--line) !important; padding-top: var(--s-7) !important; }
+.p-charts .chart-grid { gap: var(--s-7); }
+
+/* до запуска: крупно, по центру, без рамки */
+.prelaunch { background: none; border: 0; justify-items: center; text-align: center; padding: 12vh var(--s-4) 4vh; gap: var(--s-5); }
+.prelaunch h2 { font-size: var(--fs-6); letter-spacing: -0.035em; }
+
+/* Системы: три колонки через вертикальные линии; «Сломайте спутник» — пунктирная «опасная зона» */
+.systems { gap: var(--s-7) 0 !important; }
+.systems > .panel:nth-child(-n + 3) { padding: 0 var(--s-6) !important; border-left: 1px solid var(--line) !important; }
+.systems > .panel:first-child { padding-left: 0 !important; border-left: 0 !important; }
+.systems > .panel:nth-child(3) { padding-right: 0 !important; }
+.breakit { background: none; border: 1px dashed rgba(255, 107, 107, 0.5); border-radius: var(--r-lg); padding: var(--s-6); margin-right: var(--s-6); }
+.breakit > h2 { font-size: var(--fs-4); color: var(--bad-text); }
+.systems > .panel:last-child { padding-left: var(--s-6) !important; }
+.systems .events { max-height: none; }
+
+/* Настройки: вопросы крупно, поля свободно */
+.settings > .panel:not(.forecast) > h2 { font-size: var(--fs-5) !important; letter-spacing: -0.03em; }
+.settings .field { padding: var(--s-3) 0; }
+.forecast { padding: var(--s-5) var(--s-6); }
+
+/* Модели: одна колонка текста, таблицы под линией */
+.models > .panel + .panel { border-top: 1px solid var(--line) !important; padding-top: var(--s-7) !important; }
+.model { padding: var(--s-5) 0; }
+.models .lead { margin-bottom: var(--s-5); }
+
+/* Отчёт: один лист документа по центру */
+.page.report {
+  grid-template-columns: minmax(0, 1fr); max-width: 880px; margin: 0 auto; padding: var(--s-7) clamp(var(--s-5), 6vw, 72px);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; gap: var(--s-7);
+}
+.page.report:has(.prelaunch) { background: none; border: 0; }
+.report > .panel > h2 { font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: var(--s-3); }
+.report .report-head h2 { font-size: var(--fs-6); text-transform: none; letter-spacing: -0.035em; color: var(--text); margin-bottom: var(--s-5); }
+.report .span2 { grid-column: auto; }
+.report-foot { border-top: 1px solid var(--line-2) !important; padding-top: var(--s-6) !important; }
+
+/* Приёмник: слева рамка с подключением (действие), остальное открыто */
+.live .tiles { margin-top: var(--s-5); }
+.live .live-map { margin-bottom: var(--s-6); }
+.live .btn-row { margin-top: var(--s-5); }
+.live > .panel:first-child { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-6); }
+
+@media (max-width: 1150px) {
+  .systems > .panel:nth-child(n) { padding: 0 !important; border-left: 0 !important; }
+  .systems > .panel + .panel:not(.breakit) { border-top: 1px solid var(--line) !important; padding-top: var(--s-7) !important; }
+  .breakit { margin-right: 0; padding: var(--s-5) !important; }
+}
+@media (max-width: 760px) {
+  .is-console .hero, .is-console main { padding-left: var(--page-x); padding-right: var(--page-x); }
+  .is-console .hero { padding-top: var(--s-3); padding-bottom: var(--s-2); }
+  .is-console .page { gap: var(--s-7); }
+  :is(.settings, .live) > .panel + .panel:not(.forecast) { border-top: 1px solid var(--line); padding-top: var(--s-7); }
+  .prelaunch { padding: 8vh 0 2vh; }
+  .prelaunch h2 { font-size: var(--fs-5); }
+  .page.report { padding: var(--s-5) var(--s-4); gap: var(--s-6); }
+  .report .report-head h2 { font-size: var(--fs-5); }
+  .live > .panel:first-child { padding: var(--s-4); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pic-beam { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -862,6 +939,6 @@ mark { background: none; color: var(--accent); }
   .nav { position: static; background: #fff; }
   .tabs, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .bottom-nav, .toasts, .site-footer { display: none !important; }
   .events { max-height: none; }
-  .report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page.report { border: 0; max-width: none; padding: 0; }
   .panel { break-inside: avoid; border: 1px solid var(--line); }
 }
