@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_CONFIG, type MissionConfig } from '../sim/config';
 import { SimEngine, type FaultId } from '../sim/engine';
 import { predictFlight } from '../sim/flight';
+import { readStored, writeStored } from '../lib/storage';
 
 const STORAGE_KEY = 'yrys.config.v1';
 export const SPEEDS = [1, 10, 60, 120, 300] as const;
 
 function loadConfig(): MissionConfig {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = readStored(STORAGE_KEY);
     if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
   } catch {
     /* повреждённые настройки — берём значения по умолчанию */
@@ -90,11 +91,7 @@ export function useSimulation() {
     if (engineRef.current.phase !== 'prelaunch') return;
     setCfg((old) => {
       const next = { ...old, ...patch };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        /* хранилище недоступно */
-      }
+      writeStored(STORAGE_KEY, JSON.stringify(next));
       engineRef.current = new SimEngine(next);
       return next;
     });

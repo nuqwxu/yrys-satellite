@@ -8,13 +8,15 @@ import { SystemsPage } from './components/SystemsPage';
 import { SPEEDS, useSimulation } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, type Key, type Lang } from './i18n';
 import type { Phase } from './sim/flight';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { readStored, writeStored } from './lib/storage';
 
 const TABS = ['flight', 'systems', 'settings', 'models', 'report', 'live'] as const;
 type Tab = (typeof TABS)[number];
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
 
 export function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('yrys.lang') === 'en' ? 'en' : 'ru'));
+  const [lang, setLang] = useState<Lang>(() => (readStored('yrys.lang') === 'en' ? 'en' : 'ru'));
   const [tab, setTab] = useState<Tab>('flight');
   const sim = useSimulation();
   const ctx = useMemo(() => ({ lang, t: makeT(lang) }), [lang]);
@@ -24,7 +26,7 @@ export function App() {
   const phaseIdx = PHASES.indexOf(phase);
 
   useEffect(() => {
-    localStorage.setItem('yrys.lang', lang);
+    writeStored('yrys.lang', lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
@@ -93,12 +95,14 @@ export function App() {
       {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
 
       <main>
+        <ErrorBoundary key={tab}>
         {tab === 'flight' && <FlightPage sim={sim} />}
         {tab === 'systems' && <SystemsPage sim={sim} />}
         {tab === 'settings' && <SettingsPage sim={sim} />}
         {tab === 'models' && <ModelsPage />}
         {tab === 'report' && <ReportPage sim={sim} />}
         {tab === 'live' && <LivePage />}
+        </ErrorBoundary>
       </main>
     </LangContext.Provider>
   );

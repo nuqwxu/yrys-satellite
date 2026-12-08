@@ -6,6 +6,9 @@ import { FLAG } from '../telemetry/protocol';
 import { TimeChart } from './Charts';
 import { MapView, type MapData } from './MapView';
 import { Scene3D } from './Scene3D';
+import { ErrorBoundary } from './ErrorBoundary';
+import { SceneFallback } from './SceneFallback';
+import { webglAvailable } from '../lib/webgl';
 
 export function Tile(p: { label: string; value: string; unit?: string; note?: ReactNode; tone?: 'ok' | 'warn' | 'bad' }) {
   return (
@@ -48,12 +51,16 @@ export function FlightPage({ sim }: { sim: Sim }) {
     <div className="page flight">
       <section className="panel p-scene">
         <h2>{t('p.scene')}</h2>
-        <Scene3D engineRef={sim.engineRef} />
+        {webglAvailable() ? (
+          <ErrorBoundary fallback={<SceneFallback />}><Scene3D engineRef={sim.engineRef} /></ErrorBoundary>
+        ) : (
+          <SceneFallback />
+        )}
       </section>
 
       <section className="panel p-map">
         <h2>{t('p.map')}</h2>
-        <MapView data={mapData} fitKey={JSON.stringify([cfg, engine.finished])} />
+        <ErrorBoundary><MapView data={mapData} fitKey={JSON.stringify([cfg, engine.finished])} /></ErrorBoundary>
       </section>
 
       <section className="panel p-tiles">
@@ -107,7 +114,7 @@ export function FlightPage({ sim }: { sim: Sim }) {
 
       <section className="panel p-charts">
         <h2>{t('p.charts')}</h2>
-        <div className="chart-grid">
+        <ErrorBoundary><div className="chart-grid">
           <TimeChart title={t('ch.altitude')} data={rows} digits={2} tickDigits={0}
             series={[{ key: 'altGps', name: t('ch.altGps') }, { key: 'altBaro', name: t('ch.altBaro'), dashed: true }]} />
           <TimeChart title={t('ch.temperature')} data={rows} digits={1}
@@ -116,7 +123,7 @@ export function FlightPage({ sim }: { sim: Sim }) {
             series={[{ key: 'pressure', name: t('ch.pressure') }]} />
           <TimeChart title={t('ch.humidity')} data={rows} digits={1} domain={[0, 100]}
             series={[{ key: 'humidity', name: t('ch.humidity') }]} />
-        </div>
+        </div></ErrorBoundary>
       </section>
     </div>
   );

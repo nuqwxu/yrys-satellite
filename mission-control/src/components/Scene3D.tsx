@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { SimEngine } from '../sim/engine';
 import { fmt, useT, type Key } from '../i18n';
+import { SceneFallback } from './SceneFallback';
 
 /**
  * 3D-сцена: аэростат → парашют → CubeSat.
@@ -90,6 +91,7 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [view, setView] = useState<View>('all');
   const [labels, setLabels] = useState(true);
+  const [failed, setFailed] = useState(false);
   const viewRef = useRef<{ view: View; changed: boolean }>({ view: 'all', changed: true });
   const labelsRef = useRef(labels);
   labelsRef.current = labels;
@@ -102,7 +104,19 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
 
   useEffect(() => {
     const host = hostRef.current!;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      setFailed(true); // WebGL выключен или видеодрайвер в чёрном списке
+      return;
+    }
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      cancelAnimationFrame(raf);
+      setFailed(true);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -742,6 +756,7 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       controls.dispose();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
@@ -757,6 +772,8 @@ export function Scene3D({ engineRef }: { engineRef: RefObject<SimEngine> }) {
       renderer.domElement.remove();
     };
   }, [engineRef]);
+
+  if (failed) return <SceneFallback />;
 
   return (
     <div className="scene">

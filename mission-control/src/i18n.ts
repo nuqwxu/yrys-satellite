@@ -308,6 +308,10 @@ const ru = {
   'mod.c.calc': 'Расчёт',
   'mod.c.ok': 'Совпадение',
 
+  'err.panel': 'Этот блок не смог загрузиться. Остальная страница работает.',
+  'err.retry': 'Повторить',
+  'scene.unavailable': '3D недоступно в этом браузере',
+  'scene.unavailableHint': 'Нужен WebGL. Карта, телеметрия и графики работают как обычно.',
   'lang.switch': 'EN',
   'yes': 'да', 'no': 'нет',
 } as const;
@@ -620,6 +624,10 @@ const en: Record<Key, string> = {
   'mod.c.calc': 'Computed',
   'mod.c.ok': 'Match',
 
+  'err.panel': 'This block failed to load. The rest of the page works.',
+  'err.retry': 'Retry',
+  'scene.unavailable': '3D is not available in this browser',
+  'scene.unavailableHint': 'WebGL is required. The map, telemetry and charts work as usual.',
   'lang.switch': 'RU',
   'yes': 'yes', 'no': 'no',
 };
