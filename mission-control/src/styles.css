@@ -857,7 +857,7 @@ mark { background: none; color: var(--accent); }
 .is-console .hero { padding-top: var(--s-7); padding-bottom: var(--s-5); }
 .is-console main { padding-top: var(--s-5); }
 .is-console .page { gap: var(--s-7) var(--s-7); }
-:is(.systems, .settings, .models, .report, .live) > .panel:not(.forecast, .prelaunch, .breakit), .flight > :is(.p-tiles, .p-charts) {
+:is(.systems, .settings, .models, .report, .live) > .panel:not(.prelaunch), .flight > :is(.p-tiles, .p-charts) {
   background: none; border: 0; border-radius: 0; padding: 0;
 }
 :is(.systems, .settings, .models, .live) > .panel > h2:first-child, .p-charts > h2 { font-size: var(--fs-4); letter-spacing: -0.025em; margin-bottom: var(--s-5); }
@@ -878,8 +878,6 @@ mark { background: none; color: var(--accent); }
 .systems > .panel:nth-child(-n + 3) { padding: 0 var(--s-6) !important; border-left: 1px solid var(--line) !important; }
 .systems > .panel:first-child { padding-left: 0 !important; border-left: 0 !important; }
 .systems > .panel:nth-child(3) { padding-right: 0 !important; }
-.breakit { background: none; border: 1px dashed rgba(255, 107, 107, 0.5); border-radius: var(--r-lg); padding: var(--s-6); margin-right: var(--s-6); }
-.breakit > h2 { font-size: var(--fs-4); color: var(--bad-text); }
 .systems > .panel:last-child { padding-left: var(--s-6) !important; }
 .systems .events { max-height: none; }
 
@@ -893,16 +891,41 @@ mark { background: none; color: var(--accent); }
 .model { padding: var(--s-5) 0; }
 .models .lead { margin-bottom: var(--s-5); }
 
-/* Отчёт: один лист документа по центру */
-.page.report {
-  grid-template-columns: minmax(0, 1fr); max-width: 880px; margin: 0 auto; padding: var(--s-7) clamp(var(--s-5), 6vw, 72px);
-  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; gap: var(--s-7);
-}
-.page.report:has(.prelaunch) { background: none; border: 0; }
+/* Отчёт: дата и заголовок, рассказ, профиль полёта с крупными цифрами, чек-лист, таблицы в три колонки */
 .report > .panel > h2 { font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: var(--s-3); }
-.report .report-head h2 { font-size: var(--fs-6); text-transform: none; letter-spacing: -0.035em; color: var(--text); margin-bottom: var(--s-5); }
-.report .span2 { grid-column: auto; }
+.rubric { font: 500 var(--fs-1) var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--s-4); }
+.report .report-head h2 { font-size: clamp(44px, 6vw, 80px); line-height: 1; text-transform: none; letter-spacing: -0.045em; color: var(--text); margin-bottom: var(--s-6); }
+.report .story { font-size: var(--fs-5); line-height: 1.4; letter-spacing: -0.015em; max-width: 34em; }
+.profile { position: relative; margin: 0 0 var(--s-6); }
+.profile svg { display: block; width: 100%; height: clamp(180px, 26vw, 340px); overflow: visible; }
+.profile-line { fill: none; stroke: var(--sky); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.profile-area { fill: var(--sky); opacity: 0.1; }
+.profile-base { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.profile-ref { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
+.profile-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.profile-tag { position: absolute; font: 500 var(--fs-1) var(--mono); color: var(--text-3); white-space: nowrap; }
+.profile-tag.ref { left: 0; transform: translateY(-120%); }
+.profile-tag.peak { transform: translate(14px, -50%); color: var(--text); }
+.profile-tag.peak b { font-size: var(--fs-4); font-weight: 600; letter-spacing: -0.03em; }
+.profile figcaption { display: flex; justify-content: space-between; margin-top: var(--s-2); font: 500 var(--fs-1) var(--mono); color: var(--text-3); }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin: 0; }
+.facts dd { margin: 0; font: 600 clamp(36px, 5vw, 64px) / 1 var(--mono); letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+.facts dd small { font: 400 var(--fs-3) var(--sans); letter-spacing: 0; color: var(--text-2); margin-left: var(--s-2); }
+.facts dt { margin-top: var(--s-2); font-size: var(--fs-2); color: var(--text-2); }
 .report-foot { border-top: 1px solid var(--line-2) !important; padding-top: var(--s-6) !important; }
+
+/* без рамок: сцена, карта и плашка запуска на «Полёте», прогноз в настройках, «Сломайте спутник» */
+.flight > .panel, .settings > .forecast, .breakit { background: none; border: 0; border-radius: 0; padding: 0; margin-right: 0; }
+.flight > :is(.p-scene, .p-map, .p-brief) > h2 { color: var(--text-3); font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+.p-brief > h2 + .lead { font-size: var(--fs-4); color: var(--text); letter-spacing: -0.02em; }
+.p-brief.attn { animation: none; }
+.p-brief.attn .btn.primary { animation: attn-btn 1.6s ease-out; }
+@keyframes attn-btn { 0%, 30% { outline: 3px solid #fff; outline-offset: 4px; } 100% { outline: 3px solid transparent; outline-offset: 10px; } }
+.settings > .forecast { background: rgba(5, 7, 13, 0.94); padding: var(--s-4) 0 var(--s-5); border-bottom: 1px solid var(--line); }
+.breakit > h2 { font-size: var(--fs-4); color: var(--bad-text); }
+.systems > .breakit { padding-right: var(--s-6) !important; }
+.honest { background: none; border-radius: 0; padding: 0 0 0 var(--s-5); }
+.counters div { background: none; border-radius: 0; text-align: left; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 
 /* Приёмник: слева рамка с подключением (действие), остальное открыто */
 .live .tiles { margin-top: var(--s-5); }
@@ -913,7 +936,7 @@ mark { background: none; color: var(--accent); }
 @media (max-width: 1150px) {
   .systems > .panel:nth-child(n) { padding: 0 !important; border-left: 0 !important; }
   .systems > .panel + .panel:not(.breakit) { border-top: 1px solid var(--line) !important; padding-top: var(--s-7) !important; }
-  .breakit { margin-right: 0; padding: var(--s-5) !important; }
+  .systems > .breakit { padding-right: 0 !important; }
 }
 @media (max-width: 760px) {
   .is-console .hero, .is-console main { padding-left: var(--page-x); padding-right: var(--page-x); }
@@ -922,8 +945,10 @@ mark { background: none; color: var(--accent); }
   :is(.settings, .live) > .panel + .panel:not(.forecast) { border-top: 1px solid var(--line); padding-top: var(--s-7); }
   .prelaunch { padding: 8vh 0 2vh; }
   .prelaunch h2 { font-size: var(--fs-5); }
-  .page.report { padding: var(--s-5) var(--s-4); gap: var(--s-6); }
-  .report .report-head h2 { font-size: var(--fs-5); }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+  .report .story { font-size: var(--fs-4); }
+  .profile-tag.peak { transform: translate(-50%, -190%); }
+  .systems > .breakit { padding-right: 0 !important; }
   .live > .panel:first-child { padding: var(--s-4); }
 }
 
@@ -939,6 +964,6 @@ mark { background: none; color: var(--accent); }
   .nav { position: static; background: #fff; }
   .tabs, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .bottom-nav, .toasts, .site-footer { display: none !important; }
   .events { max-height: none; }
-  .page.report { border: 0; max-width: none; padding: 0; }
+
   .panel { break-inside: avoid; border: 1px solid var(--line); }
 }

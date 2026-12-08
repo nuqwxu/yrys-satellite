@@ -29,11 +29,47 @@ export function ReportPage({ sim }: { sim: Sim }) {
   if (done) story.push(engine.battery.alive ? t('rep.n.power', { v: fmt(r.socEnd, 0, lang) }) : t('rep.n.dead'));
   if (done) story.push(t('rep.n.score', { a: passedCount, b: r.objectives.length }));
 
+  // профиль полёта: высота от времени, не больше ~240 точек
+  const step = Math.max(1, Math.floor(engine.log.length / 240));
+  const pts = engine.log.filter((_, i) => i % step === 0 || i === engine.log.length - 1);
+  const tMax = Math.max(1, r.durationS);
+  const aMax = Math.max(1, r.maxAltitude);
+  const X = (sec: number) => (sec / tMax) * 1000;
+  const Y = (alt: number) => 300 - (Math.max(0, alt - cfg.groundElevation) / (aMax - cfg.groundElevation || 1)) * 270;
+  const line = pts.map((e, i) => `${i ? 'L' : 'M'}${X(e.t).toFixed(1)} ${Y(e.alt).toFixed(1)}`).join('');
+  const peak = pts.reduce((m, e) => (e.alt > m.alt ? e : m), pts[0] ?? { t: 0, alt: 0 });
+  const tropoY = aMax > 11000 ? Y(11000) : null;
+
   return (
     <div className="page report">
       <section className="panel wide report-head">
+        <p className="rubric">{new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')} · {t('rep.sign.team')}</p>
         <h2>{t('rep.title')}</h2>
         <p className="story">{story.join(' ')}</p>
+      </section>
+
+      {/* главный элемент отчёта: профиль полёта и четыре крупные цифры */}
+      <section className="panel wide">
+        <figure className="profile" role="img" aria-label={`${t('ch.altitude')}: ${fmt(r.maxAltitude / 1000, 1, lang)} ${t('u.km')}`}>
+          <svg viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+            {tropoY !== null && <path className="profile-ref" d={`M0 ${tropoY.toFixed(1)}H1000`} />}
+            <path className="profile-area" d={`${line}L${X(pts[pts.length - 1]?.t ?? 0).toFixed(1)} 300L0 300Z`} />
+            <path className="profile-line" d={line} />
+            <path className="profile-base" d="M0 300H1000" />
+          </svg>
+          {tropoY !== null && <span className="profile-tag ref" style={{ top: `${(tropoY / 300) * 100}%` }}>11 {t('u.km')}</span>}
+          <span className="profile-dot" style={{ left: `${X(peak.t) / 10}%`, top: `${(Y(peak.alt) / 300) * 100}%` }} />
+          <span className="profile-tag peak" style={{ left: `${X(peak.t) / 10}%`, top: `${(Y(peak.alt) / 300) * 100}%` }}>
+            <b>{fmt(peak.alt / 1000, 1, lang)} {t('u.km')}</b>
+          </span>
+          <figcaption><span>T+0</span><span>{fmtDur(r.durationS, lang)}</span></figcaption>
+        </figure>
+        <dl className="facts">
+          <div><dd>{fmt(r.maxAltitude / 1000, 1, lang)}<small>{t('u.km')}</small></dd><dt>{t('rep.maxAlt')}</dt></div>
+          <div><dd>{r.minTempExt === null ? '—' : fmt(r.minTempExt, 0, lang)}<small>°C</small></dd><dt>{t('rep.minTempExt')}</dt></div>
+          <div><dd>{fmt(r.driftKm, 0, lang)}<small>{t('u.km')}</small></dd><dt>{t('rep.drift')}</dt></div>
+          <div><dd>{r.packetsSent ? fmt(100 - r.packetLoss, 0, lang) : '—'}<small>%</small></dd><dt>{t('rep.radio')}</dt></div>
+        </dl>
       </section>
 
       <section className="panel wide">
@@ -119,7 +155,6 @@ export function ReportPage({ sim }: { sim: Sim }) {
         {/* единственная пометка о симуляции в отчёте; в CSV она стоит в каждой строке */}
         <p className="sim-stamp">{t('sim.badge')}. {t('sim.note')}.</p>
         <dl className="sign">
-          <div><dt>{t('rep.sign.date')}</dt><dd>{new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')}</dd></div>
           <div><dt>{t('rep.sign.team')}</dt><dd className="sign-line" aria-label={t('rep.sign.line')} /></div>
         </dl>
       </section>
