@@ -101,7 +101,6 @@ export function Ascent({ c, facts, lang, km }: { c: AboutText['ascent']; facts: 
         <div className="stops">
           <header className="ascent-head">
             <h2 className="sec-title">{c.title}</h2>
-            <p>{c.note}</p>
           </header>
           {stops.map((s, i) => (
             <article key={s.alt} className="stop" ref={(el) => { stopEls.current[i] = el; }}>

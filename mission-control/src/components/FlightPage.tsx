@@ -6,6 +6,7 @@ import {
 import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtTime, useT } from '../i18n';
 import { intent } from '../lib/intent';
+import { rssiPhrase } from '../lib/plain';
 import { chartRows, gpsSpeeds, lostPoints, trackPoints } from '../sim/series';
 import { FLAG } from '../telemetry/protocol';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -101,7 +102,7 @@ export function FlightPage({ sim }: { sim: Sim }) {
             />
             <Tile
               icon={Radio} label={t('tile.link')} value={engine.link.rssi} unit={t('u.dbm')} tone={linkOk ? 'ok' : 'bad'}
-              note={linkOk ? `✓ ${t('sys.linkOk')}` : `✕ ${engine.link.inSight ? t('sys.linkBad') : t('sys.linkHorizon')}`}
+              note={linkOk ? t(rssiPhrase(engine.link.rssi, true)) : `✕ ${engine.link.inSight ? t('sys.linkBad') : t('sys.linkHorizon')}`}
             />
           </div>
         </section>
@@ -120,12 +121,7 @@ export function FlightPage({ sim }: { sim: Sim }) {
             <li><Umbrella size={18} aria-hidden="true" /><span>{t('brief.s3', { v: prediction.canFly ? fmtTime(prediction.flightTimeS).slice(0, 5) : '—' })}</span></li>
           </ol>
           <h3>{t('brief.params')}</h3>
-          <div className="kv-grid one">
-            <div className="kv"><span>{t('brief.balloon')}</span><b>{cfg.balloonMassG} {t('u.g')} · Ø {fmt(cfg.burstDiameterM, 2, lang)} {t('u.m')}</b></div>
-            <div className="kv"><span>{t('brief.helium')}</span><b>{fmt(cfg.heliumM3, 2, lang)} {t('u.m3')}</b></div>
-            <div className="kv"><span>{t('brief.payload')}</span><b>{cfg.payloadMassG} {t('u.g')}</b></div>
-            <div className="kv"><span>{t('brief.landing')} · {t('brief.calc')}</span><b>{fmt(prediction.landingSpeed, 1, lang)} {t('u.ms')}</b></div>
-          </div>
+          <p className="brief-say">{t('brief.sentence', { b: cfg.balloonMassG, h: fmt(cfg.heliumM3, 1, lang), p: cfg.payloadMassG })}</p>
           <a className="link" href="#settings">{t('brief.edit')}</a>
         </section>
       )}

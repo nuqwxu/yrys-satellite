@@ -33,7 +33,6 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
     <figure className="chart">
       <figcaption>
         <span>{title}</span>
-        {!live && <em>{t('ch.simTag')}</em>}
       </figcaption>
       {data.length < 2 ? (
         <div className="chart-empty" style={{ height }}>{t(live ? 'ch.emptyLive' : 'ch.empty')}</div>

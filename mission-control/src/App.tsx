@@ -170,7 +170,6 @@ export function App() {
                 <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>
               </div>
             </section>
-            <p className="sim-banner" role="note">{t('sim.note')}.</p>
             {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
           </>
         )}

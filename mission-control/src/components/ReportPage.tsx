@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import type { Sim } from '../hooks/useSimulation';
-import { fmt, fmtTime, useT, type Key } from '../i18n';
+import { fmt, fmtDur, fmtTime, useT, type Key } from '../i18n';
 import { buildReport, downloadText, framesToCsv, sdLogToCsv } from '../sim/report';
+import { PreLaunch } from './PreLaunch';
 import { EventLog } from './SystemsPage';
 
 export function ReportPage({ sim }: { sim: Sim }) {
@@ -17,39 +18,34 @@ export function ReportPage({ sim }: { sim: Sim }) {
   const n = (v: number | null, d: number, unit: string) => (v === null ? '—' : `${fmt(v, d, lang)} ${unit}`);
   const passedCount = r.objectives.filter((o) => o.passed).length;
 
+  if (!started) return <div className="page report"><PreLaunch sim={sim} text={t('pre.report')} /></div>;
+
+  // рассказ о полёте собирается из результатов; предложения без данных пропускаются
+  const story: string[] = [t(done ? 'rep.n.dur' : 'rep.n.durNow', { v: fmtDur(r.durationS, lang) })];
+  story.push(t('rep.n.alt', { v: fmt(r.maxAltitude / 1000, 1, lang) }));
+  if (r.minTempExt !== null) story.push(t('rep.n.cold', { v: fmt(r.minTempExt, 0, lang) }));
+  if (r.packetsSent > 0) story.push(t('rep.n.radio', { v: fmt(100 - r.packetLoss, 0, lang), s: fmt(Math.min(100, r.sdCoverage), 0, lang) }));
+  if (done && r.landingSpeed !== null) story.push(t('rep.n.land', { v: fmt(r.landingSpeed, 1, lang), d: fmt(r.driftKm, 0, lang) }));
+  if (done) story.push(engine.battery.alive ? t('rep.n.power', { v: fmt(r.socEnd, 0, lang) }) : t('rep.n.dead'));
+  if (done) story.push(t('rep.n.score', { a: passedCount, b: r.objectives.length }));
+
   return (
     <div className="page report">
       <section className="panel wide report-head">
-        <div>
-          <h2>{t('rep.title')}</h2>
-          <div className={`alert ${!started ? '' : done ? 'ok' : 'warn'}`}>
-            {!started ? `• ${t('rep.notStarted')}` : done ? `✓ ${t('rep.done')} · ${passedCount}/${r.objectives.length}` : `! ${t('rep.inProgress')}`}
-          </div>
-          <p className="sim-stamp">{t('sim.badge')}. {t('sim.note')}.</p>
-        </div>
-        <div className="report-actions">
-          <button className="btn" disabled={!started} onClick={() => downloadText(`yrys_SIMULATION_sd_log_${stamp}.csv`, sdLogToCsv(engine.log))}>
-            {t('rep.exportSd')}
-          </button>
-          <button className="btn" disabled={!started} onClick={() => downloadText(`yrys_SIMULATION_radio_${stamp}.csv`, framesToCsv(engine.received, 'SIMULATION'))}>
-            {t('rep.exportRadio')}
-          </button>
-          <button className="btn ghost" onClick={() => window.print()}>{t('rep.print')}</button>
-          <p className="muted">{t('rep.exportNote')}</p>
-        </div>
+        <h2>{t('rep.title')}</h2>
+        <p className="story">{story.join(' ')}</p>
       </section>
 
       <section className="panel wide">
         <h2>{t('rep.objectives')}</h2>
-        <ul className="objectives">
+        <ul className="checklist">
           {r.objectives.map((o) => {
             const state = o.passed ? 'passed' : done ? 'failed' : 'pending';
             return (
               <li key={o.id} className={state}>
-                <i>{state === 'passed' ? '✓' : state === 'failed' ? '✕' : '…'}</i>
                 <span>{t(`rep.o.${o.id}` as Key)}</span>
                 <b>{lang === 'ru' ? o.value.replace('.', ',').replace('km', 'км').replace('m/s', 'м/с') : o.value}</b>
-                <em>{t(`rep.${state}` as Key)}</em>
+                <em className="stamp">{t(`rep.${state}` as Key)}</em>
               </li>
             );
           })}
@@ -111,6 +107,21 @@ export function ReportPage({ sim }: { sim: Sim }) {
       <section className="panel span2">
         <h2>{t('rep.events')}</h2>
         <EventLog sim={sim} />
+      </section>
+
+      <section className="panel wide report-foot">
+        <div className="report-actions">
+          <h2>{t('rep.files')}</h2>
+          <button className="btn" onClick={() => downloadText(`yrys_SIMULATION_sd_log_${stamp}.csv`, sdLogToCsv(engine.log))}>{t('rep.exportSd')}</button>
+          <button className="btn" onClick={() => downloadText(`yrys_SIMULATION_radio_${stamp}.csv`, framesToCsv(engine.received, 'SIMULATION'))}>{t('rep.exportRadio')}</button>
+          <button className="btn ghost" onClick={() => window.print()}>{t('rep.print')}</button>
+        </div>
+        {/* единственная пометка о симуляции в отчёте; в CSV она стоит в каждой строке */}
+        <p className="sim-stamp">{t('sim.badge')}. {t('sim.note')}.</p>
+        <dl className="sign">
+          <div><dt>{t('rep.sign.date')}</dt><dd>{new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')}</dd></div>
+          <div><dt>{t('rep.sign.team')}</dt><dd className="sign-line" aria-label={t('rep.sign.line')} /></div>
+        </dl>
       </section>
     </div>
   );

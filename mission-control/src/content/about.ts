@@ -33,8 +33,6 @@ export interface AboutText {
   };
   ascent: {
     title: string;
-    /** Пояснение, что цифры — расчёт. */
-    note: string;
     /** Подпись у шкалы: текущая высота. */
     now: string;
     /** Остановка на земле. {rate} — средняя скорость подъёма, м/с. */
@@ -81,7 +79,6 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
     },
     ascent: {
       title: 'Подъём',
-      note: 'Все цифры здесь — расчёт нашего симулятора, а не данные настоящего полёта.',
       now: 'сейчас',
       ground: {
         title: 'Старт',
@@ -134,7 +131,6 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
     },
     ascent: {
       title: 'Ascent',
-      note: 'Every number here is computed by our simulator. It is not data from a real flight.',
       now: 'now',
       ground: {
         title: 'Launch',

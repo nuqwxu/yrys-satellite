@@ -1,5 +1,5 @@
 import type { Sim } from '../hooks/useSimulation';
-import { fmt, fmtTime, useT, type Key } from '../i18n';
+import { fmt, fmtDur, useT, type Key } from '../i18n';
 import { BALLOON_PRESETS, DEFAULT_CONFIG, LIMITS, type MissionConfig } from '../sim/config';
 
 type NumKey = { [K in keyof MissionConfig]: MissionConfig[K] extends number ? K : never }[keyof MissionConfig];
@@ -9,7 +9,8 @@ export function SettingsPage({ sim }: { sim: Sim }) {
   const { cfg, prediction: p, engine } = sim;
   const locked = engine.phase !== 'prelaunch';
 
-  const field = (key: NumKey, unit: string, slider = true) => {
+  /** Поле настройки. note — заметка команды на полях: почему значение такое. */
+  const field = (key: NumKey, unit: string, slider = true, note?: Key) => {
     const [min, max, step] = LIMITS[key];
     const set = (raw: string) => {
       const v = Number(raw);
@@ -28,22 +29,42 @@ export function SettingsPage({ sim }: { sim: Sim }) {
             onChange={(e) => set(e.target.value)} />
           <em>{unit}</em>
         </div>
+        {note && <small className="team-note">{t(note)}</small>}
       </label>
     );
   };
 
+  const hi = (text: string) => text.split(/\[\[(.+?)\]\]/g).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+
   return (
     <div className="page settings">
+      {/* главный результат вкладки: одно предложение, которое меняется вместе с ползунками */}
+      <section className="panel wide forecast" aria-live="polite">
+        <h2>{t('set.forecast')}</h2>
+        {p.canFly ? (
+          <>
+            <p className="forecast-say">
+              {hi(t('set.f.sentence', { alt: fmt(p.burstAltitude / 1000, 1, lang), drift: fmt(p.driftKm, 0, lang), time: fmtDur(p.flightTimeS, lang) }))}
+            </p>
+            <p className="forecast-more">
+              {t('set.f.more', { asc: fmt(p.ascentRate0, 1, lang), land: fmt(p.landingSpeed, 1, lang), lift: fmt(p.freeLiftG, 0, lang) })}
+            </p>
+          </>
+        ) : (
+          <p className="forecast-say bad">{t('ctl.cantFly')}</p>
+        )}
+      </section>
       {locked && <div className="alert warn wide">! {t('set.locked')}</div>}
+
       <section className="panel">
         <h2>{t('set.site')}</h2>
         {field('launchLat', '°', false)}
         {field('launchLon', '°', false)}
         {field('groundElevation', t('u.m'))}
         {field('groundTempC', '°C')}
-        {field('groundRH', '%')}
+        {field('groundRH', '%', true, 'note.humidity')}
         {field('windGround', t('u.ms'))}
-        {field('windJet', t('u.ms'))}
+        {field('windJet', t('u.ms'), true, 'note.wind')}
         {field('windDirDeg', '°')}
       </section>
 
@@ -67,14 +88,18 @@ export function SettingsPage({ sim }: { sim: Sim }) {
             </select>
           </div>
         </label>
-        {field('heliumM3', t('u.m3'))}
-        {field('payloadMassG', t('u.g'))}
-        {field('parachuteDiameterM', t('u.m'))}
-        {field('insulationMm', t('u.mm'))}
+        {field('heliumM3', t('u.m3'), true, 'note.helium')}
 
-        <h2 className="sub">{t('set.electronics')}</h2>
+        <h2 className="sub">{t('set.q.cargo')}</h2>
+        {field('payloadMassG', t('u.g'))}
+        {field('parachuteDiameterM', t('u.m'), true, 'note.chute')}
+        {field('insulationMm', t('u.mm'), true, 'note.insulation')}
         {field('batteryMah', t('u.mah'))}
-        {field('telemetryIntervalS', t('u.s'))}
+      </section>
+
+      <section className="panel">
+        <h2>{t('set.electronics')}</h2>
+        {field('telemetryIntervalS', t('u.s'), true, 'note.interval')}
         {field('txPowerDbm', t('u.dbm'))}
         <label className="field">
           <span>{t('set.spreadingFactor')}</span>
@@ -84,24 +109,13 @@ export function SettingsPage({ sim }: { sim: Sim }) {
               {[7, 8, 9, 10, 11, 12].map((sf) => <option key={sf} value={sf}>SF{sf}</option>)}
             </select>
           </div>
+          <small className="team-note">{t('note.sf')}</small>
         </label>
-        {field('seed', '', false)}
-        <p className="muted">{t('set.seed')}: {t('set.seed.d')}</p>
-        <button className="btn ghost" disabled={locked} onClick={() => sim.updateConfig(DEFAULT_CONFIG)}>{t('set.defaults')}</button>
-      </section>
 
-      <section className="panel forecast">
-        <h2>{t('set.forecast')}</h2>
-        {!p.canFly && <div className="alert bad">✕ {t('ctl.cantFly')}</div>}
-        <div className="kv-grid one">
-          <div className="kv"><span>{t('set.f.freeLift')}</span><b>{fmt(p.freeLiftG, 0, lang)} {t('u.g')}</b></div>
-          <div className="kv"><span>{t('set.f.ascent')}</span><b>{p.canFly ? fmt(p.ascentRate0, 1, lang) : '—'} {t('u.ms')}</b></div>
-          <div className="kv"><span>{t('set.f.burst')}</span><b>{p.canFly ? fmt(p.burstAltitude / 1000, 1, lang) : '—'} {t('u.km')}</b></div>
-          <div className="kv"><span>{t('set.f.time')}</span><b>{p.canFly ? fmtTime(p.flightTimeS) : '—'}</b></div>
-          <div className="kv"><span>{t('set.f.landing')}</span><b>{fmt(p.landingSpeed, 1, lang)} {t('u.ms')}</b></div>
-          <div className="kv"><span>{t('set.f.drift')}</span><b>{p.canFly ? fmt(p.driftKm, 0, lang) : '—'} {t('u.km')}</b></div>
-        </div>
-        <p className="muted">{t('set.f.note')}</p>
+        <h2 className="sub">{t('set.q.which')}</h2>
+        {field('seed', '', false)}
+        <p className="muted">{t('set.seed.d')}</p>
+        <button className="btn ghost" disabled={locked} onClick={() => sim.updateConfig(DEFAULT_CONFIG)}>{t('set.defaults')}</button>
       </section>
     </div>
   );

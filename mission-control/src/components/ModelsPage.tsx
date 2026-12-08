@@ -25,15 +25,25 @@ export function ModelsPage() {
       <section className="panel wide">
         <h2>{t('mod.title')}</h2>
         <p className="lead">{t('mod.intro')}</p>
-        <div className="model-grid">
+        <div className="honest">
+          <h3>{t('mod.honest')}</h3>
+          <ul>
+            <li className="best">{t('mod.honest.best')}</li>
+            <li className="worst">{t('mod.honest.worst')}</li>
+            <li>{t('mod.honest.also')}</li>
+          </ul>
+        </div>
+        <div className="model-list">
           {MODELS[lang].map((m) => (
             <article className="model" key={m.title}>
-              <h3>{m.title}</h3>
-              <div className="formula">{m.formula.map((f) => <div key={f}>{f}</div>)}</div>
-              <dl>
-                <dt>{t('mod.assume')}</dt><dd>{m.assume}</dd>
-                <dt>{t('mod.error')}</dt><dd>{m.error}</dd>
-              </dl>
+              <h3>{m.title}{m.grade && <em className={m.grade}>{t(`mod.${m.grade}`)}</em>}</h3>
+              <p className="model-plain">{m.plain}</p>
+              <p className="model-error">{t('mod.error')}: {m.error}</p>
+              <details className="more">
+                <summary>{t('mod.show')}</summary>
+                <div className="formula">{m.formula.map((f) => <div key={f}>{f}</div>)}</div>
+                <p className="model-assume"><b>{t('mod.assume')}.</b> {m.assume}</p>
+              </details>
             </article>
           ))}
         </div>
