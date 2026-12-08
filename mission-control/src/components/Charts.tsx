@@ -3,9 +3,9 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import { fmt, useT } from '../i18n';
 
 /** Цвета рядов: проверены на различимость (в т. ч. при дальтонизме) на тёмном фоне панели. */
-export const SERIES = ['#38bdf8', '#e76624', '#00a888'] as const;
+export const SERIES = ['#52a2e0', '#e76624', '#00a888'] as const;
 
-const AXIS_TICK = { fill: '#94a3b8', fontSize: 12, fontFamily: "'JetBrains Mono', ui-monospace, monospace" };
+const AXIS_TICK = { fill: '#a5a58d', fontSize: 12, fontFamily: "'JetBrains Mono', ui-monospace, monospace" };
 
 export interface SeriesDef {
   key: string;
@@ -40,37 +40,37 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
       ) : (
         <ResponsiveContainer width="100%" height={height}>
           <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -4 }}>
-            <CartesianGrid stroke="rgba(148,163,184,0.12)" vertical={false} />
+            <CartesianGrid stroke="rgba(214,211,200,0.1)" vertical={false} />
             <XAxis
               dataKey="tMin" type="number" domain={[live ? 'dataMin' : 0, 'dataMax']} tickCount={6}
-              tick={AXIS_TICK} stroke="rgba(148,163,184,0.26)" tickLine={false}
+              tick={AXIS_TICK} stroke="#555b50" tickLine={false}
               tickFormatter={(v: number) => String(Math.round(v))}
             />
             <YAxis
               domain={domain ?? ['auto', 'auto']} width={58} tick={AXIS_TICK}
-              stroke="rgba(148,163,184,0.26)" tickLine={false} axisLine={false}
+              stroke="#555b50" tickLine={false} axisLine={false}
               tickFormatter={(v: number) => fmt(v, Math.abs(v) >= 100 ? 0 : Math.min(digits, tickDigits), lang)}
             />
             <Tooltip
               isAnimationActive={false}
               cursor={{ stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }}
-              contentStyle={{ background: '#1b2b4b', border: 'none', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.45)', fontSize: 14 }}
-              labelStyle={{ color: '#94a3b8' }}
-              itemStyle={{ color: '#eaf2ff' }}
+              contentStyle={{ background: '#454d42', border: 'none', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.45)', fontSize: 14 }}
+              labelStyle={{ color: '#d6d3c8' }}
+              itemStyle={{ color: '#f1efe7' }}
               labelFormatter={(v) => `${t('ch.time')}: ${fmt(Number(v), 1, lang)}`}
               formatter={(v) => (v === null || v === undefined ? '—' : fmt(Number(v), digits, lang))}
             />
             {series.length > 1 && (
               <Legend
                 verticalAlign="top" align="right" height={22} iconType="plainline" itemSorter={null}
-                formatter={(value: string) => <span style={{ color: '#94a3b8', fontSize: 12 }}>{value}</span>}
+                formatter={(value: string) => <span style={{ color: '#d6d3c8', fontSize: 12 }}>{value}</span>}
               />
             )}
             {series.map((s, i) => (
               <Line
                 key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={SERIES[i]} strokeWidth={2}
                 strokeDasharray={s.dashed ? '5 4' : undefined} dot={false} isAnimationActive={false}
-                connectNulls={false} activeDot={{ r: 4, stroke: '#111d35', strokeWidth: 2 }}
+                connectNulls={false} activeDot={{ r: 4, stroke: '#343b32', strokeWidth: 2 }}
               />
             ))}
           </LineChart>
