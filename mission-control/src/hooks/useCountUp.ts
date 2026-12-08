@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { reducedMotion } from '../lib/motion';
 
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Плавно «доводит» число до нового значения за duration мс (ease-out). */
 export function useCountUp(target: number | null, duration = 350): number | null {

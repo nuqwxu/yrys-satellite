@@ -1,17 +1,18 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Activity, ClipboardCheck, Ellipsis, Info, Pause, Play, Radar, RotateCcw, Sigma, SkipForward, SlidersHorizontal, Usb, X,
   type LucideIcon,
 } from 'lucide-react';
+import { AboutPage } from './components/AboutPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Logo } from './components/Logo';
+import { SpaceBackdrop } from './components/SpaceBackdrop';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
 import { readStored, writeStored } from './lib/storage';
 import type { Phase } from './sim/flight';
 
-// Вкладки грузятся отдельными чанками: стартовая страница не тянет Three.js, Leaflet и Recharts.
-const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
+// Вкладки пульта грузятся отдельными чанками: стартовая страница («О проекте») не тянет Three.js, Leaflet и Recharts.
 const FlightPage = lazy(() => import('./components/FlightPage').then((m) => ({ default: m.FlightPage })));
 const SystemsPage = lazy(() => import('./components/SystemsPage').then((m) => ({ default: m.SystemsPage })));
 const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -45,6 +46,16 @@ export function App() {
   const phase = engine.phase;
   const phaseIdx = PHASES.indexOf(phase);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+  const [scrolled, setScrolled] = useState(false);
+  const [ind, setInd] = useState<{ left: number; width: number } | null>(null);
+
+  // шапка становится компактнее, когда страница прокручена
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     writeStored('yrys.lang', lang);
@@ -78,6 +89,19 @@ export function App() {
   };
 
   const faultCount = Object.values(engine.faults).filter(Boolean).length;
+
+  // подложка активной вкладки: измеряем кнопку и двигаем подложку к ней
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = tabRefs.current[tab];
+      if (el && el.offsetWidth > 0) setInd({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    for (const id of TABS) { const el = tabRefs.current[id]; if (el) ro.observe(el); }
+    return () => ro.disconnect();
+  }, [tab, lang, faultCount]);
   const isAbout = tab === 'about';
   const canStart = !engine.finished && sim.prediction.canFly;
   const primaryLabel = running ? t('ctl.pause') : phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume');
@@ -85,12 +109,14 @@ export function App() {
 
   return (
     <LangContext.Provider value={ctx}>
-      <div className={`app ${isAbout ? 'is-about' : 'is-console'}`}>
+      <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${scrolled ? 'is-scrolled' : ''}`}>
+        <SpaceBackdrop />
         <header className="nav">
           <a className="brand" href="#about" onClick={(e) => { e.preventDefault(); setTab('about'); }} aria-label="YRYS Mission Control">
             <Logo />
           </a>
           <div className="tabs" role="tablist" aria-label="YRYS Mission Control" onKeyDown={onTabKey}>
+            {ind && <span className="tab-ind" aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, width: ind.width }} />}
             {TABS.map((id) => (
               <button
                 key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="tabpanel"

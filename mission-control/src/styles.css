@@ -76,9 +76,10 @@ a:hover { text-decoration: underline; }
 svg { flex: 0 0 auto; }
 
 /* ——— космос: звёзды и край Земли под страницей ——— */
-body::before, body::after, .app::before { content: ''; position: fixed; pointer-events: none; z-index: -1; }
-body::before { /* далёкие звёзды */
-  inset: 0; opacity: 0.55;
+.space { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.space > * { position: absolute; }
+.stars-far { /* далёкие звёзды: слой больше окна на одну плитку и медленно едет */
+  inset: -640px 0 0 -640px; opacity: 0.55; animation: drift-far 320s linear infinite;
   background-image:
     radial-gradient(1px 1px at 596px 63px, #fff 50%, transparent),
     radial-gradient(1px 1px at 590px 599px, #fff 50%, transparent),
@@ -108,8 +109,8 @@ body::before { /* далёкие звёзды */
     radial-gradient(1px 1px at 294px 623px, #fff 50%, transparent);
   background-size: 640px 640px;
 }
-.app::before { /* близкие звёзды, мерцают */
-  inset: 0; opacity: 0.9; animation: twinkle 5s ease-in-out infinite;
+.stars-near { /* близкие звёзды: едут быстрее и мерцают */
+  inset: -920px 0 0 -920px; opacity: 0.9; animation: drift-near 240s linear infinite, twinkle 5s ease-in-out infinite;
   background-image:
     radial-gradient(1px 1px at 782px 571px, #fff 50%, transparent),
     radial-gradient(1px 1px at 586px 808px, #fff 50%, transparent),
@@ -125,10 +126,29 @@ body::before { /* далёкие звёзды */
     radial-gradient(1px 1px at 66px 62px, #fff 50%, transparent);
   background-size: 920px 920px;
 }
-body::after { /* край Земли со свечением атмосферы */
-  left: 50%; top: calc(100vh - 96px); width: 260vw; height: 260vw; min-width: 2400px; min-height: 2400px; transform: translateX(-50%); border-radius: 50%;
+.earth { /* край Земли со свечением атмосферы; --earth-shift задаёт параллакс при прокрутке */
+  left: 50%; top: calc(100% - 96px); width: 260vw; height: 260vw; min-width: 2400px; min-height: 2400px; transform: translate(-50%, var(--earth-shift, 0px)); border-radius: 50%;
   background: radial-gradient(closest-side, #061630 0, var(--earth) 96%, #123a6e 99.2%, #5fa8ff 100%);
   box-shadow: 0 0 0 1px rgba(160, 205, 255, 0.55), 0 -4px 26px rgba(95, 168, 255, 0.55), 0 -18px 90px rgba(95, 168, 255, 0.28), 0 -40px 220px rgba(95, 168, 255, 0.14);
+}
+
+.earth::after { /* свечение мягко «дышит» */
+  content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0.2; animation: breathe 7s ease-in-out infinite;
+  box-shadow: 0 -6px 40px rgba(120, 185, 255, 0.9), 0 -24px 120px rgba(95, 168, 255, 0.5);
+}
+.shooting-star { /* падающая звезда: пролетает раз в 13 секунд */
+  top: 14%; left: 62%; width: 140px; height: 1.5px; border-radius: 1px; opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); transform: rotate(152deg);
+  animation: shoot 13s linear 4s infinite;
+}
+@keyframes drift-far { to { transform: translate3d(640px, 640px, 0); } }
+@keyframes drift-near { to { transform: translate3d(920px, 920px, 0); } }
+@keyframes breathe { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes shoot {
+  0% { opacity: 0; transform: rotate(152deg) translateX(0); }
+  0.8% { opacity: 1; }
+  5% { opacity: 0; transform: rotate(152deg) translateX(520px); }
+  100% { opacity: 0; transform: rotate(152deg) translateX(520px); }
 }
 
 /* ——— навигация ——— */
@@ -136,8 +156,12 @@ body::after { /* край Земли со свечением атмосферы 
   position: sticky; top: 0; z-index: 1000; height: var(--nav-h); display: flex; align-items: center; gap: var(--s-5);
   padding: 0 var(--page-x);
   background: rgba(5, 7, 13, 0.9); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line); transition: height 0.25s ease, background 0.25s ease;
 }
+.app.is-scrolled { --nav-h: 44px; }
+.app.is-scrolled .nav { background: rgba(5, 7, 13, 0.96); }
+.logo-mark { transition: transform 0.25s ease; }
+.app.is-scrolled .logo-mark { transform: scale(0.82); }
 .brand { color: var(--text); border-radius: var(--r-sm); }
 .brand:hover { text-decoration: none; }
 .logo { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
@@ -146,14 +170,19 @@ body::after { /* край Земли со свечением атмосферы 
 .logo-word { display: flex; align-items: baseline; gap: var(--s-2); }
 .logo-word b { font-size: var(--fs-3); font-weight: 700; letter-spacing: 0.08em; }
 .logo-word span { font-size: var(--fs-2); color: var(--text-2); }
-.tabs { display: flex; gap: var(--s-1); flex: 1; justify-content: center; overflow-x: auto; scrollbar-width: none; padding: var(--s-1); }
+.tabs { position: relative; display: flex; gap: var(--s-1); flex: 1; justify-content: center; overflow-x: auto; scrollbar-width: none; padding: var(--s-1); }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button {
-  border: 0; background: transparent; padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); cursor: pointer;
+  position: relative; z-index: 1; border: 0; background: transparent; padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); cursor: pointer;
   color: var(--text-2); white-space: nowrap; font-size: var(--fs-2); transition: color 0.2s, background 0.2s;
 }
 .tabs button:hover { color: var(--text); }
-.tabs button.on { color: var(--accent); background: var(--brand-soft); }
+.tabs button.on { color: var(--accent); }
+.tab-ind { /* лавандовая подложка скользит к выбранной вкладке */
+  position: absolute; left: 0; top: var(--s-1); bottom: var(--s-1); border-radius: var(--r-sm); background: var(--brand-soft);
+  transition: transform 0.35s cubic-bezier(0.3, 0.9, 0.3, 1), width 0.35s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.app.is-scrolled .tabs button { padding-block: var(--s-1); }
 .pill { margin-left: var(--s-2); background: var(--bad); color: #2a0707; border-radius: var(--r-sm); padding: 0 var(--s-2); font-size: var(--fs-1); font-weight: 600; }
 .nav-right { display: flex; align-items: center; gap: var(--s-3); }
 .nav-clock { display: none; }
@@ -243,7 +272,8 @@ body::after { /* край Земли со свечением атмосферы 
 
 /* ——— страницы ——— */
 main { padding: var(--s-2) var(--page-x) 140px; }
-.page { display: grid; gap: var(--s-4); animation: fade 0.35s ease; }
+.page { display: grid; gap: var(--s-4); animation: fade 0.3s ease; }
+.page.about { animation: none; } /* первый экран появляется по строкам, а не целиком */
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); min-width: 0; }
 .panel h2 { font-size: var(--fs-3); font-weight: 600; letter-spacing: -0.015em; color: var(--text); margin-bottom: var(--s-4); }
@@ -504,7 +534,29 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
 
 /* ——— о проекте ——— */
 .about { max-width: 1200px; margin: 0 auto; gap: var(--s-4); }
-.about-hero { padding: var(--s-7) 0 var(--s-5); }
+.about-hero { position: relative; padding: var(--s-7) 0 var(--s-5); }
+
+/* первый экран: строки поднимаются снизу вверх по очереди */
+.rise { animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+.word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.word > span { display: inline-block; animation: word-up 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes word-up { from { transform: translateY(110%); } to { transform: none; } }
+
+/* аэростат справа: поднимается от края Земли, останавливается и покачивается */
+.hero-art { position: absolute; right: 7%; top: var(--s-5); animation: balloon-rise 3.4s cubic-bezier(0.16, 0.7, 0.2, 1) 0.3s both; pointer-events: none; }
+.hero-balloon { display: block; transform-origin: 50% 0; animation: balloon-sway 8s ease-in-out 3.6s infinite; filter: drop-shadow(0 0 36px rgba(167, 139, 250, 0.3)); }
+@keyframes balloon-rise { from { opacity: 0; transform: translateY(80vh) scale(0.8); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes balloon-sway { 0%, 100% { transform: translateY(0) rotate(-1.6deg); } 50% { transform: translateY(-12px) rotate(1.6deg); } }
+@media (max-width: 1150px) { .hero-art { right: 0; top: var(--s-7); } .hero-balloon { width: 170px; height: auto; } }
+@media (max-width: 900px) { .hero-art { display: none; } }
+
+/* появление при прокрутке: класс .in добавляет useReveal */
+.reveal { opacity: 0; }
+.reveal.in { animation: reveal-up 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.reveal.from-left.in { animation-name: reveal-left; }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes reveal-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 .eyebrow { color: var(--brand-text); font-size: var(--fs-2); font-weight: 600; margin-bottom: var(--s-3); }
 .about-hero h2 { font-size: var(--fs-6); line-height: 1.08; letter-spacing: -0.035em; font-weight: 700; max-width: 18ch; margin-bottom: var(--s-4); }
 .about-hero .lead { font-size: var(--fs-4); line-height: 1.4; max-width: 56ch; }
@@ -515,7 +567,19 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
 .stats dt { color: var(--text-2); font-size: var(--fs-2); }
 .cards3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
 .card { background: var(--panel-2); border-radius: var(--r-md); padding: var(--s-4); }
-.card svg { color: var(--accent); padding: var(--s-2); background: var(--brand-soft); border-radius: var(--r-md); box-sizing: content-box; }
+.card { transition: background 0.25s, box-shadow 0.25s; }
+.card:hover { background: var(--fill-2); box-shadow: 0 0 0 1px rgba(167, 139, 250, 0.35); }
+.card svg { color: var(--accent); padding: var(--s-2); background: var(--brand-soft); border-radius: var(--r-md); box-sizing: content-box; overflow: visible; }
+/* иконки оживают при наведении на карточку */
+.thermo-fill { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.25); transition: transform 0.7s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.card:hover .thermo-fill { transform: scaleY(1); }
+.wave { opacity: 0.35; }
+.card:hover .wave { animation: radio-wave 1.2s ease-out infinite; }
+.card:hover .wave.w2 { animation-delay: 0.3s; }
+@keyframes radio-wave { 0% { opacity: 0.1; } 35% { opacity: 1; } 100% { opacity: 0.1; } }
+.led { opacity: 0.45; }
+.card:hover .led { animation: led-blink 0.42s steps(2, jump-none) infinite; }
+@keyframes led-blink { from { opacity: 1; } to { opacity: 0.1; } }
 .panel .card h3 { color: var(--text); font-size: var(--fs-3); font-weight: 600; margin: var(--s-3) 0 var(--s-1); }
 .card p { color: var(--text-2); }
 .scheme { width: 100%; height: auto; display: block; border-radius: var(--r-md); background: var(--panel-2); }
@@ -526,18 +590,33 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
 .scheme-label { fill: var(--text); font-size: 14px; font-weight: 500; }
 .scheme-path { fill: none; stroke: var(--sky); stroke-width: 3; stroke-linecap: round; }
 .scheme-down { stroke-dasharray: 2 9; }
+.scheme-wrap { position: relative; }
+.scheme-replay { position: absolute; right: var(--s-2); top: var(--s-2); min-height: 32px; padding: var(--s-1) var(--s-3); transition: opacity 0.3s; }
+.scheme-replay:disabled { opacity: 0; pointer-events: none; }
+.scheme-pt { opacity: 0; transform: translateY(8px); transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.scheme-pt.on { opacity: 1; transform: none; }
+.scheme-flash { fill: #fff; filter: drop-shadow(0 0 10px #fff); }
+.scheme-spark { stroke: #fff; stroke-width: 2; stroke-linecap: round; fill: none; }
 .scheme-dot { fill: var(--panel); stroke: var(--accent); stroke-width: 3; }
-.scheme-balloon { fill: #fff; }
+.scheme-balloon { fill: #fff; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.35)); }
 .scheme-chute { fill: #fff; }
 .scheme-line { stroke: var(--text-2); stroke-width: 1.5; }
 .scheme-sat { fill: var(--accent); }
 .hw-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-5); }
-.hw-list li { display: grid; grid-template-columns: 180px 1fr; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.hw-list li { display: grid; grid-template-columns: 180px 1fr; gap: var(--s-3); padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--line); border-radius: var(--r-sm) var(--r-sm) 0 0; box-shadow: inset 0 0 0 var(--accent); transition: background 0.2s, box-shadow 0.2s; }
+.hw-list li:hover { background: var(--brand-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .hw-list b { font: 500 var(--fs-2) var(--mono); letter-spacing: -0.02em; }
 .hw-list span { color: var(--text-2); }
 .team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
 .team li { display: grid; gap: var(--s-1); background: var(--panel-2); border-radius: var(--r-md); padding: var(--s-4); }
-.team .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-text); margin-bottom: var(--s-2); }
+.team .avatar { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-text); margin-bottom: var(--s-2); }
+.team li.reveal.in .avatar { animation: avatar-pop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+@keyframes avatar-pop { from { transform: scale(0.4); } to { transform: none; } }
+/* орбита вокруг аватара при наведении */
+.team .avatar::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1.5px solid rgba(167, 139, 250, 0.22); border-top-color: var(--accent); opacity: 0; transition: opacity 0.25s; }
+.team .avatar::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; opacity: 0; transition: opacity 0.25s; background: radial-gradient(circle 3px at 50% 1px, #fff 70%, transparent); }
+.team li:hover .avatar::after, .team li:hover .avatar::before { opacity: 1; animation: orbit 1.6s linear infinite; }
+@keyframes orbit { to { transform: rotate(360deg); } }
 .team b { font-weight: 600; }
 .team span { color: var(--text-2); font-size: var(--fs-2); }
 .team .is-empty b { color: var(--text-3); font-weight: 400; }
@@ -649,10 +728,14 @@ td.ok-text, td.bad-text { padding-left: var(--s-4); }
   .more-sheet button.on { color: var(--brand-text); background: var(--brand-soft); }
 }
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal, .scheme-pt { opacity: 1 !important; transform: none !important; }
+  .shooting-star { display: none; }
+}
 
 @media print {
-  body::before, body::after, .app::before { display: none; }
+  .space { display: none; }
   :root { --bg: #fff; --panel: #fff; --panel-2: #f5f5f7; --fill: #e8e8ed; --text: #1d1d1f; --text-2: #424245; --text-3: #6e6e73; --line: #d2d2d7; --line-2: #c7c7cc; --good: #248a3d; --bad-text: #d70015; --warn: #8a6d00; --accent: #5b3fc4; --brand-text: #5b3fc4; --sky: #1d4ed8; --raised: #fff; }
   .nav { position: static; background: #fff; }
   .tabs, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .bottom-nav, .toasts { display: none !important; }
