@@ -38,37 +38,37 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
       ) : (
         <ResponsiveContainer width="100%" height={height}>
           <LineChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke="#1d2a3f" vertical={false} />
+            <CartesianGrid stroke="rgba(255,255,255,0.07)" vertical={false} />
             <XAxis
               dataKey="tMin" type="number" domain={[live ? 'dataMin' : 0, 'dataMax']} tickCount={6}
-              tick={{ fill: '#8c9bb0', fontSize: 11 }} stroke="#33445e" tickLine={false}
+              tick={{ fill: '#98989d', fontSize: 11 }} stroke="rgba(255,255,255,0.16)" tickLine={false}
               tickFormatter={(v: number) => String(Math.round(v))}
             />
             <YAxis
-              domain={domain ?? ['auto', 'auto']} width={52} tick={{ fill: '#8c9bb0', fontSize: 11 }}
-              stroke="#33445e" tickLine={false} axisLine={false}
+              domain={domain ?? ['auto', 'auto']} width={52} tick={{ fill: '#98989d', fontSize: 11 }}
+              stroke="rgba(255,255,255,0.16)" tickLine={false} axisLine={false}
               tickFormatter={(v: number) => fmt(v, Math.abs(v) >= 100 ? 0 : Math.min(digits, tickDigits), lang)}
             />
             <Tooltip
               isAnimationActive={false}
-              cursor={{ stroke: '#5c6f8c', strokeWidth: 1 }}
-              contentStyle={{ background: '#0a101b', border: '1px solid #2a3a55', borderRadius: 8, fontSize: 12 }}
-              labelStyle={{ color: '#8c9bb0' }}
-              itemStyle={{ color: '#e8eef7' }}
+              cursor={{ stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }}
+              contentStyle={{ background: 'rgba(44,44,46,0.96)', border: 'none', borderRadius: 12, boxShadow: '0 8px 24px rgba(0,0,0,0.45)', fontSize: 12 }}
+              labelStyle={{ color: '#98989d' }}
+              itemStyle={{ color: '#f5f5f7' }}
               labelFormatter={(v) => `${t('ch.time')}: ${fmt(Number(v), 1, lang)}`}
               formatter={(v) => (v === null || v === undefined ? '—' : fmt(Number(v), digits, lang))}
             />
             {series.length > 1 && (
               <Legend
                 verticalAlign="top" align="right" height={22} iconType="plainline" itemSorter={null}
-                formatter={(value: string) => <span style={{ color: '#c4cfdd', fontSize: 12 }}>{value}</span>}
+                formatter={(value: string) => <span style={{ color: '#c7c7cc', fontSize: 12 }}>{value}</span>}
               />
             )}
             {series.map((s, i) => (
               <Line
                 key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={SERIES[i]} strokeWidth={2}
                 strokeDasharray={s.dashed ? '5 4' : undefined} dot={false} isAnimationActive={false}
-                connectNulls={false} activeDot={{ r: 4, stroke: '#0e1522', strokeWidth: 2 }}
+                connectNulls={false} activeDot={{ r: 4, stroke: '#1c1c1e', strokeWidth: 2 }}
               />
             ))}
           </LineChart>

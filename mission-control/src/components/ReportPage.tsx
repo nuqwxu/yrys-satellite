@@ -25,14 +25,14 @@ export function ReportPage({ sim }: { sim: Sim }) {
           <div className={`alert ${!started ? '' : done ? 'ok' : 'warn'}`}>
             {!started ? `• ${t('rep.notStarted')}` : done ? `✓ ${t('rep.done')} · ${passedCount}/${r.objectives.length}` : `! ${t('rep.inProgress')}`}
           </div>
-          <p className="sim-stamp">⚠ {t('sim.badge')} — {t('sim.note')}</p>
+          <p className="sim-stamp">{t('sim.badge')}. {t('sim.note')}.</p>
         </div>
         <div className="report-actions">
           <button className="btn" disabled={!started} onClick={() => downloadText(`yrys_SIMULATION_sd_log_${stamp}.csv`, sdLogToCsv(engine.log))}>
-            ↓ {t('rep.exportSd')}
+            {t('rep.exportSd')}
           </button>
           <button className="btn" disabled={!started} onClick={() => downloadText(`yrys_SIMULATION_radio_${stamp}.csv`, framesToCsv(engine.received, 'SIMULATION'))}>
-            ↓ {t('rep.exportRadio')}
+            {t('rep.exportRadio')}
           </button>
           <button className="btn ghost" onClick={() => window.print()}>{t('rep.print')}</button>
           <p className="muted">{t('rep.exportNote')}</p>

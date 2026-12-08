@@ -5,9 +5,9 @@ export type Lang = 'ru' | 'en';
 const ru = {
   'app.title': 'YRYS Mission Control',
   'app.subtitle': 'Школьный CubeSat на стратосферном аэростате',
-  'sim.badge': 'СИМУЛЯЦИЯ',
+  'sim.badge': 'Симуляция',
   'sim.note': 'Все показания рассчитаны математическими моделями, а не получены с настоящего спутника',
-  'live.badge': 'ПРИЁМНИК',
+  'live.badge': 'Приёмник',
 
   'tab.flight': 'Полёт',
   'tab.systems': 'Системы',
@@ -312,9 +312,9 @@ export type Key = keyof typeof ru;
 const en: Record<Key, string> = {
   'app.title': 'YRYS Mission Control',
   'app.subtitle': 'School CubeSat on a stratospheric balloon',
-  'sim.badge': 'SIMULATION',
+  'sim.badge': 'Simulation',
   'sim.note': 'All readings are computed by mathematical models, not received from a real satellite',
-  'live.badge': 'RECEIVER',
+  'live.badge': 'Receiver',
 
   'tab.flight': 'Flight',
   'tab.systems': 'Systems',

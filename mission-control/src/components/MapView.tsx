@@ -34,7 +34,7 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
-    const predicted = L.polyline([], { color: '#9aa7b8', weight: 2, dashArray: '6 6', opacity: 0.9 }).addTo(map);
+    const predicted = L.polyline([], { color: '#aeaeb2', weight: 2, dashArray: '6 6', opacity: 0.9 }).addTo(map);
     const sight = L.polyline([], { color: '#0aac23', weight: 1.5, dashArray: '2 6' }).addTo(map);
     const track = L.polyline([], { color: '#338ced', weight: 3 }).addTo(map);
     const lost = L.layerGroup().addTo(map);

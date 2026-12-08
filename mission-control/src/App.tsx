@@ -32,73 +32,65 @@ export function App() {
 
   return (
     <LangContext.Provider value={ctx}>
-      <header className="top">
+      <header className="nav">
         <div className="brand">
-          <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
-            <circle cx="16" cy="10" r="8" fill="none" stroke="#338ced" strokeWidth="2" />
-            <path d="M16 18v5" stroke="#8c9bb0" strokeWidth="1.5" />
-            <rect x="12" y="23" width="8" height="7" rx="1" fill="#e76624" />
+          <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+            <circle cx="16" cy="11" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M16 19.5v4" stroke="currentColor" strokeWidth="1.5" />
+            <rect x="12.5" y="23.5" width="7" height="6.5" rx="1.5" fill="currentColor" />
           </svg>
-          <div>
-            <h1>{t('app.title')}</h1>
-            <p>{t('app.subtitle')}</p>
-          </div>
+          <h1>{t('app.title')}</h1>
         </div>
-        <div className="sim-banner" role="note">
-          <span className="badge sim">⚠ {t('sim.badge')}</span>
-          <span>{t('sim.note')}</span>
+        <nav className="tabs" role="tablist">
+          {TABS.map((id) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+              {t(`tab.${id}` as Key)}
+              {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="nav-right">
+          <span className="badge sim" title={t('sim.note')}>{t('sim.badge')}</span>
+          <button className="btn ghost lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
+            {t('lang.switch')}
+          </button>
         </div>
-        <button className="btn ghost lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
-          {t('lang.switch')}
-        </button>
       </header>
 
-      <div className="controls">
-        <div className="ctl-buttons">
-          {running ? (
-            <button className="btn primary" onClick={sim.pause}>❚❚ {t('ctl.pause')}</button>
-          ) : (
-            <button className="btn primary" onClick={sim.start} disabled={engine.finished || !sim.prediction.canFly}>
-              ▶ {phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume')}
-            </button>
-          )}
-          <button className="btn" onClick={sim.reset}>↺ {t('ctl.reset')}</button>
-          <button className="btn ghost" onClick={sim.finish} disabled={engine.finished || !sim.prediction.canFly}>⏭ {t('ctl.finish')}</button>
-        </div>
-
+      <section className="hero">
         <div className="clock">
-          <span>{t('ctl.time')}</span>
+          <span>{t(`phase.${phase}` as Key)}</span>
           <b>T+{fmtTime(engine.t)}</b>
         </div>
 
         <ol className="phases" aria-label={t(`phase.${phase}` as Key)}>
           {PHASES.map((p, i) => (
             <li key={p} className={i < phaseIdx ? 'done' : i === phaseIdx ? 'now' : ''}>
-              <i>{i < phaseIdx ? '✓' : i + 1}</i>
+              <i aria-hidden="true" />
               <span>{t(`phase.short.${p}` as Key)}</span>
             </li>
           ))}
         </ol>
 
-        <div className="speed">
-          <span>{t('ctl.speed')}</span>
-          <div className="seg">
+        <div className="hero-actions">
+          <div className="seg" role="group" aria-label={t('ctl.speed')}>
             {SPEEDS.map((s) => (
               <button key={s} className={sim.speed === s ? 'on' : ''} onClick={() => sim.setSpeed(s)}>×{s}</button>
             ))}
           </div>
+          <button className="btn ghost" onClick={sim.finish} disabled={engine.finished || !sim.prediction.canFly}>{t('ctl.finish')}</button>
+          <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
+          {running ? (
+            <button className="btn primary" onClick={sim.pause}>{t('ctl.pause')}</button>
+          ) : (
+            <button className="btn primary" onClick={sim.start} disabled={engine.finished || !sim.prediction.canFly}>
+              {phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume')}
+            </button>
+          )}
         </div>
-      </div>
+      </section>
+      <p className="sim-banner" role="note">{t('sim.note')}.</p>
       {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
-
-      <nav className="tabs" role="tablist">
-        {TABS.map((id) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            {t(`tab.${id}` as Key)}
-            {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
-          </button>
-        ))}
-      </nav>
 
       <main>
         {tab === 'flight' && <FlightPage sim={sim} />}

@@ -122,7 +122,7 @@ export function LivePage() {
         </div>
         <div className="btn-row">
           <button className="btn" disabled={!frames.length} onClick={() => downloadText('yrys_LIVE_packets.csv', framesToCsv(frames, 'LIVE'))}>
-            ↓ {t('live.export')}
+            {t('live.export')}
           </button>
           <button className="btn ghost" onClick={() => { setFrames([]); setLines([]); setBad(0); }}>{t('live.clear')}</button>
         </div>
