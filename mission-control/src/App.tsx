@@ -1,109 +1,258 @@
-import { useEffect, useMemo, useState } from 'react';
-import { FlightPage } from './components/FlightPage';
-import { LivePage } from './components/LivePage';
-import { ModelsPage } from './components/ModelsPage';
-import { ReportPage } from './components/ReportPage';
-import { SettingsPage } from './components/SettingsPage';
-import { SystemsPage } from './components/SystemsPage';
-import { SPEEDS, useSimulation } from './hooks/useSimulation';
-import { fmtTime, LangContext, makeT, type Key, type Lang } from './i18n';
-import type { Phase } from './sim/flight';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  Activity, ClipboardCheck, Ellipsis, Info, Pause, Play, Radar, RotateCcw, Sigma, SkipForward, SlidersHorizontal, Usb, X,
+  type LucideIcon,
+} from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { Logo } from './components/Logo';
+import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
+import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
 import { readStored, writeStored } from './lib/storage';
+import type { Phase } from './sim/flight';
 
-const TABS = ['flight', 'systems', 'settings', 'models', 'report', 'live'] as const;
+// Вкладки грузятся отдельными чанками: стартовая страница не тянет Three.js, Leaflet и Recharts.
+const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
+const FlightPage = lazy(() => import('./components/FlightPage').then((m) => ({ default: m.FlightPage })));
+const SystemsPage = lazy(() => import('./components/SystemsPage').then((m) => ({ default: m.SystemsPage })));
+const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const ModelsPage = lazy(() => import('./components/ModelsPage').then((m) => ({ default: m.ModelsPage })));
+const ReportPage = lazy(() => import('./components/ReportPage').then((m) => ({ default: m.ReportPage })));
+const LivePage = lazy(() => import('./components/LivePage').then((m) => ({ default: m.LivePage })));
+
+const TABS = ['about', 'flight', 'systems', 'settings', 'models', 'report', 'live'] as const;
 type Tab = (typeof TABS)[number];
+const TAB_ICON: Record<Tab, LucideIcon> = {
+  about: Info, flight: Radar, systems: Activity, settings: SlidersHorizontal, models: Sigma, report: ClipboardCheck, live: Usb,
+};
+/** В нижней панели телефона помещаются четыре вкладки, остальные — под кнопкой «Ещё». */
+const MOBILE_MAIN: Tab[] = ['about', 'flight', 'systems', 'report'];
+const MOBILE_MORE: Tab[] = ['settings', 'models', 'live'];
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
+
+function tabFromHash(): Tab {
+  const h = window.location.hash.replace(/^#\/?/, '');
+  return (TABS as readonly string[]).includes(h) ? (h as Tab) : 'about';
+}
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (readStored('yrys.lang') === 'en' ? 'en' : 'ru'));
-  const [tab, setTab] = useState<Tab>('flight');
+  const [tab, setTabState] = useState<Tab>(tabFromHash);
+  const [moreOpen, setMoreOpen] = useState(false);
   const sim = useSimulation();
   const ctx = useMemo(() => ({ lang, t: makeT(lang) }), [lang]);
   const { t } = ctx;
   const { engine, running } = sim;
   const phase = engine.phase;
   const phaseIdx = PHASES.indexOf(phase);
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     writeStored('yrys.lang', lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // выбранная вкладка живёт в адресе: #about, #flight, #report…
+  useEffect(() => {
+    const onHash = () => setTabState(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const setTab = useCallback((id: Tab) => {
+    setMoreOpen(false);
+    setTabState(id);
+    if (window.location.hash !== `#${id}`) window.location.hash = id;
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const onTabKey = (e: KeyboardEvent<HTMLElement>) => {
+    const i = TABS.indexOf(tab);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(TABS[next]);
+    tabRefs.current[TABS[next]]?.focus();
+  };
+
   const faultCount = Object.values(engine.faults).filter(Boolean).length;
+  const isAbout = tab === 'about';
+  const canStart = !engine.finished && sim.prediction.canFly;
+  const primaryLabel = running ? t('ctl.pause') : phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume');
+  const onPrimary = running ? sim.pause : sim.start;
 
   return (
     <LangContext.Provider value={ctx}>
-      <header className="nav">
-        <div className="brand">
-          <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
-            <circle cx="16" cy="11" r="8.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M16 19.5v4" stroke="currentColor" strokeWidth="1.5" />
-            <rect x="12.5" y="23.5" width="7" height="6.5" rx="1.5" fill="currentColor" />
-          </svg>
-          <h1>{t('app.title')}</h1>
-        </div>
-        <nav className="tabs" role="tablist">
-          {TABS.map((id) => (
-            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-              {t(`tab.${id}` as Key)}
-              {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
-            </button>
-          ))}
-        </nav>
-        <div className="nav-right">
-          <span className="badge sim" title={t('sim.note')}>{t('sim.badge')}</span>
-          <button className="btn ghost lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
-            {t('lang.switch')}
-          </button>
-        </div>
-      </header>
-
-      <section className="hero">
-        <div className="clock">
-          <span>{t(`phase.${phase}` as Key)}</span>
-          <b>T+{fmtTime(engine.t)}</b>
-        </div>
-
-        <ol className="phases" aria-label={t(`phase.${phase}` as Key)}>
-          {PHASES.map((p, i) => (
-            <li key={p} className={i < phaseIdx ? 'done' : i === phaseIdx ? 'now' : ''}>
-              <i aria-hidden="true" />
-              <span>{t(`phase.short.${p}` as Key)}</span>
-            </li>
-          ))}
-        </ol>
-
-        <div className="hero-actions">
-          <div className="seg" role="group" aria-label={t('ctl.speed')}>
-            {SPEEDS.map((s) => (
-              <button key={s} className={sim.speed === s ? 'on' : ''} onClick={() => sim.setSpeed(s)}>×{s}</button>
+      <div className={`app ${isAbout ? 'is-about' : 'is-console'}`}>
+        <header className="nav">
+          <a className="brand" href="#about" onClick={(e) => { e.preventDefault(); setTab('about'); }} aria-label="YRYS Mission Control">
+            <Logo />
+          </a>
+          <div className="tabs" role="tablist" aria-label="YRYS Mission Control" onKeyDown={onTabKey}>
+            {TABS.map((id) => (
+              <button
+                key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="tabpanel"
+                tabIndex={tab === id ? 0 : -1} className={tab === id ? 'on' : ''}
+                ref={(el) => { tabRefs.current[id] = el; }} onClick={() => setTab(id)}
+              >
+                {t(`tab.${id}` as Key)}
+                {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
+              </button>
             ))}
           </div>
-          <button className="btn ghost" onClick={sim.finish} disabled={engine.finished || !sim.prediction.canFly}>{t('ctl.finish')}</button>
-          <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
-          {running ? (
-            <button className="btn primary" onClick={sim.pause}>{t('ctl.pause')}</button>
-          ) : (
-            <button className="btn primary" onClick={sim.start} disabled={engine.finished || !sim.prediction.canFly}>
-              {phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume')}
+          <div className="nav-right">
+            {!isAbout && (
+              <div className="nav-clock" aria-hidden="true">
+                <b>T+{fmtTime(engine.t)}</b>
+                <span>{t(`phase.short.${phase}` as Key)}</span>
+              </div>
+            )}
+            <span className="badge sim" title={t('sim.note')}>{t('sim.badge')}</span>
+            <button className="btn quiet lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
+              {t('lang.switch')}
             </button>
-          )}
-        </div>
-      </section>
-      <p className="sim-banner" role="note">{t('sim.note')}.</p>
-      {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
+          </div>
+        </header>
 
-      <main>
-        <ErrorBoundary key={tab}>
-        {tab === 'flight' && <FlightPage sim={sim} />}
-        {tab === 'systems' && <SystemsPage sim={sim} />}
-        {tab === 'settings' && <SettingsPage sim={sim} />}
-        {tab === 'models' && <ModelsPage />}
-        {tab === 'report' && <ReportPage sim={sim} />}
-        {tab === 'live' && <LivePage />}
-        </ErrorBoundary>
-      </main>
+        {!isAbout && (
+          <>
+            <section className="hero" aria-label={t('ctl.time')}>
+              <div className="clock">
+                <span>{t(`phase.${phase}` as Key)}</span>
+                <b>T+{fmtTime(engine.t)}</b>
+              </div>
+
+              <ol className="phases" aria-label={t(`phase.${phase}` as Key)}>
+                {PHASES.map((p, i) => (
+                  <li key={p} className={i < phaseIdx ? 'done' : i === phaseIdx ? 'now' : ''}>
+                    <i aria-hidden="true" />
+                    <span>{t(`phase.short.${p}` as Key)}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="hero-actions">
+                <div className="seg" role="group" aria-label={t('ctl.speed')}>
+                  {SPEEDS.map((s) => (
+                    <button key={s} className={sim.speed === s ? 'on' : ''} aria-pressed={sim.speed === s} onClick={() => sim.setSpeed(s)}>×{s}</button>
+                  ))}
+                </div>
+                <button className="btn quiet" onClick={sim.finish} disabled={!canStart}>{t('ctl.finish')}</button>
+                <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
+                <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>
+              </div>
+            </section>
+            <p className="sim-banner" role="note">{t('sim.note')}.</p>
+            {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
+          </>
+        )}
+
+        <main id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          <ErrorBoundary key={tab}>
+            <Suspense fallback={<div className="page-skeleton" aria-busy="true" aria-label={t('loading')}><div className="skeleton" /><div className="skeleton" /></div>}>
+              {tab === 'about' && <AboutPage sim={sim} />}
+              {tab === 'flight' && <FlightPage sim={sim} />}
+              {tab === 'systems' && <SystemsPage sim={sim} />}
+              {tab === 'settings' && <SettingsPage sim={sim} />}
+              {tab === 'models' && <ModelsPage />}
+              {tab === 'report' && <ReportPage sim={sim} />}
+              {tab === 'live' && <LivePage />}
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+
+        {/* ——— телефон: управление полётом и нижняя навигация ——— */}
+        {!isAbout && (
+          <div className="dock">
+            <button className="btn primary dock-main" onClick={onPrimary} disabled={!running && !canStart}>
+              {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              {primaryLabel}
+            </button>
+            <button className="btn icon" onClick={sim.reset} aria-label={t('ctl.reset')}><RotateCcw size={18} aria-hidden="true" /></button>
+            <button className="btn icon" onClick={sim.finish} disabled={!canStart} aria-label={t('ctl.finish')}><SkipForward size={18} aria-hidden="true" /></button>
+            <select className="dock-speed" value={sim.speed} onChange={(e) => sim.setSpeed(Number(e.target.value))} aria-label={t('ctl.speed')}>
+              {SPEEDS.map((s) => <option key={s} value={s}>×{s}</option>)}
+            </select>
+          </div>
+        )}
+        {moreOpen && (
+          <div className="more-sheet" role="menu">
+            {MOBILE_MORE.map((id) => {
+              const Icon = TAB_ICON[id];
+              return (
+                <button key={id} role="menuitem" className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+                  <Icon size={20} aria-hidden="true" />
+                  {t(`tab.${id}` as Key)}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <nav className="bottom-nav" aria-label="YRYS Mission Control">
+          {MOBILE_MAIN.map((id) => {
+            const Icon = TAB_ICON[id];
+            return (
+              <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+                <span className="bn-icon">
+                  <Icon size={22} aria-hidden="true" />
+                  {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
+                </span>
+                {t(`tab.short.${id}` as Key)}
+              </button>
+            );
+          })}
+          <button className={MOBILE_MORE.includes(tab) || moreOpen ? 'on' : ''} aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+            <span className="bn-icon">{moreOpen ? <X size={22} aria-hidden="true" /> : <Ellipsis size={22} aria-hidden="true" />}</span>
+            {t('tab.more')}
+          </button>
+        </nav>
+
+        <Toasts sim={sim} />
+      </div>
     </LangContext.Provider>
+  );
+}
+
+/** События, о которых стоит сообщить поверх любой вкладки: смена фазы и отключение питания. */
+const TOAST_KEYS = new Set(['ev.launch', 'ev.burst', 'ev.landed', 'ev.brownout']);
+
+function Toasts({ sim }: { sim: Sim }) {
+  const { t, lang } = useT();
+  const events = sim.engine.events;
+  const seen = useRef(events.length);
+  const [toast, setToast] = useState<{ id: number; text: string; level: string } | null>(null);
+
+  useEffect(() => {
+    if (events.length < seen.current) {
+      seen.current = events.length; // перезапуск симуляции
+      setToast(null);
+      return;
+    }
+    let found = null;
+    for (let i = seen.current; i < events.length; i++) if (TOAST_KEYS.has(events[i].key)) found = events[i];
+    seen.current = events.length;
+    if (found) {
+      const v = (found.value ?? '').replace('.', lang === 'ru' ? ',' : '.');
+      setToast({ id: Date.now(), text: t(found.key as Key, { v }), level: found.level });
+    }
+  }, [events, events.length, sim.version, t, lang]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {toast && (
+        <div key={toast.id} className={`toast ${toast.level}`}>
+          <span>{toast.text}</span>
+          <button onClick={() => setToast(null)} aria-label={t('toast.close')}><X size={16} aria-hidden="true" /></button>
+        </div>
+      )}
+    </div>
   );
 }
