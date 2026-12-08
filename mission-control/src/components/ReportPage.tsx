@@ -15,7 +15,9 @@ export function ReportPage({ sim }: { sim: Sim }) {
   const row = (k: Key, v: string) => (
     <tr key={k}><td>{t(k)}</td><td className="num">{v}</td></tr>
   );
-  const n = (v: number | null, d: number, unit: string) => (v === null ? '—' : `${fmt(v, d, lang)} ${unit}`);
+  /** Разряды через тонкий пробел: 30 583. По правилам набора — для чисел от пяти цифр. */
+  const group = (s: string) => s.replace(/\d{5,}/, (m) => m.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'));
+  const n = (v: number | null, d: number, unit: string) => (v === null ? '—' : `${group(fmt(v, d, lang))} ${unit}`);
   const passedCount = r.objectives.filter((o) => o.passed).length;
 
   if (!started) return <div className="page report"><PreLaunch sim={sim} text={t('pre.report')} /></div>;
@@ -154,9 +156,7 @@ export function ReportPage({ sim }: { sim: Sim }) {
         </div>
         {/* единственная пометка о симуляции в отчёте; в CSV она стоит в каждой строке */}
         <p className="sim-stamp">{t('sim.badge')}. {t('sim.note')}.</p>
-        <dl className="sign">
-          <div><dt>{t('rep.sign.team')}</dt><dd className="sign-line" aria-label={t('rep.sign.line')} /></div>
-        </dl>
+        <p className="sign">— {t('rep.sign.team')}, {new Date().toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB')}</p>
       </section>
     </div>
   );

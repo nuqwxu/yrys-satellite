@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtDur, useT, type Key } from '../i18n';
+import { flightFacts } from '../lib/flightFacts';
 import { BALLOON_PRESETS, DEFAULT_CONFIG, LIMITS, type MissionConfig } from '../sim/config';
 
 type NumKey = { [K in keyof MissionConfig]: MissionConfig[K] extends number ? K : never }[keyof MissionConfig];
@@ -8,9 +10,11 @@ export function SettingsPage({ sim }: { sim: Sim }) {
   const { t, lang } = useT();
   const { cfg, prediction: p, engine } = sim;
   const locked = engine.phase !== 'prelaunch';
+  // температура на 11 км берётся из того же прогона симуляции, что и на странице «О проекте»
+  const tropo = useMemo(() => flightFacts(cfg)?.at(11) ?? null, [cfg]);
 
   /** Поле настройки. note — заметка команды на полях: почему значение такое. */
-  const field = (key: NumKey, unit: string, slider = true, note?: Key) => {
+  const field = (key: NumKey, unit: string, slider = true, note?: Key, vars?: Record<string, string>) => {
     const [min, max, step] = LIMITS[key];
     const set = (raw: string) => {
       const v = Number(raw);
@@ -29,7 +33,7 @@ export function SettingsPage({ sim }: { sim: Sim }) {
             onChange={(e) => set(e.target.value)} />
           <em>{unit}</em>
         </div>
-        {note && <small className="team-note">{t(note)}</small>}
+        {note && <small className="team-note">{t(note, vars)}</small>}
       </label>
     );
   };
@@ -93,7 +97,7 @@ export function SettingsPage({ sim }: { sim: Sim }) {
         <h2 className="sub">{t('set.q.cargo')}</h2>
         {field('payloadMassG', t('u.g'))}
         {field('parachuteDiameterM', t('u.m'), true, 'note.chute')}
-        {field('insulationMm', t('u.mm'), true, 'note.insulation')}
+        {field('insulationMm', t('u.mm'), true, tropo ? 'note.insulation' : undefined, { t: tropo ? fmt(tropo.tAir, 0, lang) : '' })}
         {field('batteryMah', t('u.mah'))}
       </section>
 

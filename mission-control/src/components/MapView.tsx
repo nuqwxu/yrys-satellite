@@ -28,6 +28,9 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
     station: L.Marker; sat: L.Marker; predLanding: L.Marker;
   } | null>(null);
 
+  const fit = useRef<() => void>(() => {});
+  const fitted = useRef(false);
+
   useEffect(() => {
     const map = L.map(hostRef.current!, { zoomControl: true, attributionControl: true, zoomSnap: 0.25 });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -44,7 +47,13 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
     const sat = L.marker([0, 0], { icon: dot('mk-sat', 18), zIndexOffset: 1000 }).addTo(map);
     map.setView([51.09, 71.42], 9);
     layers.current = { map, predicted, track, sight, lost, station, sat, predLanding };
-    const ro = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    // Карта может создаться, пока блок ещё нулевого размера (вкладка грузится лениво). Тогда масштаб по траектории
+    // считается неверно и плитки не появляются. Поэтому, как только у блока появился размер, подгоняем масштаб заново.
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+      const { x, y } = map.getSize();
+      if (x > 0 && y > 0 && !fitted.current) fit.current();
+    });
     ro.observe(hostRef.current!);
     return () => {
       ro.disconnect();
@@ -56,12 +65,19 @@ export function MapView({ data, fitKey, live = false }: { data: MapData; fitKey:
 
   // масштаб по прогнозу — только при смене параметров / перезапуске
   useEffect(() => {
-    const l = layers.current;
-    if (!l) return;
-    const pts: [number, number][] = [data.launch, ...(data.predicted ?? []), ...data.track];
-    const b = L.latLngBounds(pts);
-    if (pts.length > 1 && b.getNorthEast().distanceTo(b.getSouthWest()) > 200) l.map.fitBounds(b, { padding: [36, 36], animate: false });
-    else l.map.setView(data.launch, 11, { animate: false });
+    fit.current = () => {
+      const l = layers.current;
+      if (!l) return;
+      l.map.invalidateSize({ animate: false });
+      const size = l.map.getSize();
+      fitted.current = size.x > 0 && size.y > 0;
+      if (!fitted.current) return; // блок ещё не виден: подгоним, когда появится размер
+      const pts: [number, number][] = [data.launch, ...(data.predicted ?? []), ...data.track];
+      const b = L.latLngBounds(pts);
+      if (pts.length > 1 && b.getNorthEast().distanceTo(b.getSouthWest()) > 200) l.map.fitBounds(b, { padding: [36, 36], animate: false });
+      else l.map.setView(data.launch, 11, { animate: false });
+    };
+    fit.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
