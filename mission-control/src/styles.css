@@ -921,7 +921,19 @@ mark { background: none; color: var(--accent); }
 .p-brief.attn { animation: none; }
 .p-brief.attn .btn.primary { animation: attn-btn 1.6s ease-out; }
 @keyframes attn-btn { 0%, 30% { outline: 3px solid #fff; outline-offset: 4px; } 100% { outline: 3px solid transparent; outline-offset: 10px; } }
-.settings > .forecast { background: rgba(5, 7, 13, 0.94); padding: var(--s-4) 0 var(--s-5); border-bottom: 1px solid var(--line); }
+/* прогноз в настройках: закреплённая плашка в рамке. Фон непрозрачный, а тень сверху закрывает щель под шапкой,
+   поэтому поля, которые прокручиваются под ней, не просвечивают и не смешиваются с текстом */
+.page.settings > .panel.forecast {
+  background: linear-gradient(135deg, #191d33, #10142a); border: 1px solid rgba(167, 139, 250, 0.38); border-radius: var(--r-lg);
+  padding: var(--s-5) var(--s-6); box-shadow: 0 calc(-1 * var(--s-5)) 0 var(--bg), 0 18px 28px -6px var(--bg);
+  transition: padding 0.2s;
+}
+.page.settings > .panel.forecast::before { content: ''; position: absolute; left: 0; top: var(--s-5); bottom: var(--s-5); width: 3px; border-radius: 2px; background: var(--accent); }
+.forecast-say { transition: font-size 0.2s; }
+/* когда страница прокручена, плашка сжимается до одной строки и не отнимает место у полей */
+.is-scrolled .page.settings > .panel.forecast { padding: var(--s-3) var(--s-6); }
+.is-scrolled .forecast h2, .is-scrolled .forecast-more { display: none; }
+.is-scrolled .forecast-say { font-size: var(--fs-3); max-width: none; }
 .breakit > h2 { font-size: var(--fs-4); color: var(--bad-text); }
 .systems > .breakit { padding-right: var(--s-6) !important; }
 .honest { background: none; border-radius: 0; padding: 0 0 0 var(--s-5); }
@@ -939,6 +951,8 @@ mark { background: none; color: var(--accent); }
 }
 @media (max-width: 760px) {
   .is-console .hero, .is-console main { padding-left: var(--page-x); padding-right: var(--page-x); }
+  .page.settings > .panel.forecast, .is-scrolled .page.settings > .panel.forecast { padding: var(--s-3) var(--s-4); }
+  .page.settings > .panel.forecast::before { top: var(--s-3); bottom: var(--s-3); }
   .is-console .hero { padding-top: var(--s-3); padding-bottom: var(--s-2); }
   .is-console .page { gap: var(--s-7); }
   :is(.settings, .live) > .panel + .panel:not(.forecast) { border-top: 1px solid var(--line); padding-top: var(--s-7); }
