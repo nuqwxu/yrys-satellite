@@ -10,7 +10,7 @@ const SPOT: [number, number] = [-0.16, 0.925];
 
 /**
  * Край планеты внутри круга .earth: холст шириной в окно, сверху свечение, ниже — тело планеты.
- * Рисуется один раз на смену планеты или ширины окна; если WebGL нет — остаётся CSS-градиент круга.
+ * Медленно вращается (кроме prefers-reduced-motion), пока видна; если WebGL нет — остаётся CSS-градиент круга.
  */
 export function PlanetCanvas({ planet, radius }: { planet: PlanetId; radius: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -43,40 +43,75 @@ export function PlanetCanvas({ planet, radius }: { planet: PlanetId; radius: num
       return;
     }
 
+    const p = PLANETS[planet];
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.useProgram(prog);
+    const loc = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const u = (n: string) => gl.getUniformLocation(prog, n);
+    const uSpin = u('uSpin');
+
+    // планета вращается: угловая скорость Земли условная (полный оборот ≈ 17 минут), у остальных — в долях от неё
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const OMEGA = 0.006;
+    const t0 = performance.now();
+    const spinNow = () => p.spin + (reduce ? 0 : ((performance.now() - t0) / 1000) * OMEGA * p.rate);
+
+    const render = () => {
+      gl.uniform1f(uSpin, spinNow());
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+
     const draw = () => {
-      const p = PLANETS[planet];
       const w = window.innerWidth;
       const h = PLANET_GLOW + PLANET_BODY;
-      // плотность пикселей ограничена: картинка статичная, а шейдер тяжёлый (кратеры, 8 октав шума)
-      const scale = Math.min(window.devicePixelRatio || 1, w > 1600 ? 1.25 : 1.5);
+      // плотность пикселей ограничена: шейдер тяжёлый (кратеры, 8 октав шума) и перерисовывается при вращении
+      const scale = Math.min(window.devicePixelRatio || 1, w > 1600 ? 1 : 1.25);
       cv.width = Math.round(w * scale);
       cv.height = Math.round(h * scale);
       cv.style.width = `${w}px`;
       cv.style.height = `${h}px`;
       gl.viewport(0, 0, cv.width, cv.height);
-      gl.useProgram(prog);
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(prog, 'aPos');
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      const u = (n: string) => gl.getUniformLocation(prog, n);
+      // Сатурн целиком: небольшой диск под краем «горизонта», чтобы кольцо было видно полностью
+      const R = p.whole ? Math.min(Math.max(w * 0.15, 92), 230) : radius;
       gl.uniform2f(u('uRes'), cv.width, cv.height);
       gl.uniform1f(u('uScale'), scale);
-      gl.uniform1f(u('uR'), radius);
+      gl.uniform1f(u('uR'), R);
       gl.uniform1f(u('uG'), PLANET_GLOW);
       gl.uniform1i(u('uKind'), p.kind);
       gl.uniform3f(u('uAxis'), ...p.axis);
-      gl.uniform1f(u('uSpin'), p.spin);
+      gl.uniform1f(u('uSpin0'), p.spin);
       gl.uniform2f(u('uSpot'), ...SPOT);
       gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.deleteBuffer(buf);
+      render();
       setOk(true);
     };
     draw();
+
+    // анимация: ~24 кадра в секунду (вращение медленное, чаще незачем), только пока холст на экране и вкладка открыта
+    let raf = 0;
+    let visible = false;
+    let last = 0;
+    const loop = (now: number) => {
+      raf = 0;
+      if (!visible || document.hidden) return;
+      if (now - last >= 41) {
+        last = now;
+        render();
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    const kick = () => { if (!reduce && !raf && visible && !document.hidden) raf = requestAnimationFrame(loop); };
+    const io = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); kick(); })
+      : null;
+    if (io) io.observe(cv);
+    else { visible = true; kick(); }
+    document.addEventListener('visibilitychange', kick);
 
     let timer = 0;
     let lastW = window.innerWidth;
@@ -90,6 +125,10 @@ export function PlanetCanvas({ planet, radius }: { planet: PlanetId; radius: num
     return () => {
       window.removeEventListener('resize', onResize);
       window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', kick);
+      gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
     };
   }, [planet, radius]);

@@ -3,7 +3,7 @@ import { reducedMotion } from '../lib/motion';
 
 /** Что проявляется при прокрутке: блоки вкладок пульта и элементы с классом reveal на «О проекте». */
 const TARGETS = [
-  '.panel', // блоки целиком
+  '.panel:not(.forecast)', // блоки целиком (закреплённый прогноз в настройках не анимируем)
   '.tile', '.facts > div', '.kv-grid > *', // плитки и цифры
   '.model-list > *', '.steps > li', 'tbody tr', // строки длинных списков и таблиц
 ].map((s) => `.page:not(.about) ${s}`).concat('.page.about .reveal').join(', ');

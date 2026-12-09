@@ -21,6 +21,7 @@ uniform float uScale;
 uniform float uR;
 uniform float uG;
 uniform int uKind;
+uniform float uSpin0; // поворот, при котором пятна стоят в точке uSpot
 uniform vec3 uAxis;
 uniform float uSpin;
 uniform vec2 uSpot;
@@ -168,11 +169,18 @@ void main() {
     dens *= 1.0 - (smoothstep(2.211, 2.213, r) * (1.0 - smoothstep(2.219, 2.221, r)));  // щель Энке
     dens *= 1.0 - 0.9 * (smoothstep(2.2595, 2.2605, r) * (1.0 - smoothstep(2.2625, 2.2635, r))); // щель Килера
     // сотни тонких колечек: сумма гармоник с несоизмеримыми частотами + шум, затухают, когда меньше пикселя
+    // шаг по r на один пиксель (кольцо сжато перспективой, поэтому берём производную, а не 1/R)
+    float fw = aa;
+#ifdef HAS_DERIV
+    fw = max(fwidth(r), pxR * 0.5);
+#endif
+    // гармоника гаснет, когда её период меньше ~4 пикселей — иначе получается муар
+    #define RING_AMP(f) clamp((6.2831 / (f)) / (fw * 4.0) - 0.5, 0.0, 1.0)
     float fine = 0.0;
-    fine += 0.16 * sin(r * 311.0 + 0.7);
-    fine += 0.12 * sin(r * 733.0 + 2.1);
-    fine += 0.08 * sin(r * 1597.0 + 4.0);
-    fine += 0.22 * snoise(vec3(r * 140.0, 0.0, 0.0)) + 0.1 * snoise(vec3(r * 420.0, 3.0, 0.0));
+    fine += 0.14 * sin(r * 311.0 + 0.7) * RING_AMP(311.0);
+    fine += 0.1 * sin(r * 733.0 + 2.1) * RING_AMP(733.0);
+    fine += 0.07 * sin(r * 1597.0 + 4.0) * RING_AMP(1597.0);
+    fine += 0.2 * snoise(vec3(r * 140.0, 0.0, 0.0)) * RING_AMP(140.0) + 0.1 * snoise(vec3(r * 420.0, 3.0, 0.0)) * RING_AMP(420.0);
     dens *= clamp(0.82 + fine, 0.35, 1.25);
     vec3 rcC = vec3(0.55, 0.5, 0.45);
     vec3 rcB = vec3(0.94, 0.87, 0.74);
@@ -204,7 +212,7 @@ void main() {
   float lat = P.y;
   vec3 Sv = vec3(uSpot, sqrt(max(0.0, 1.0 - dot(uSpot, uSpot))));
   vec3 S = vec3(dot(Sv, B), dot(Sv, A), dot(Sv, Cb));
-  S.xz = rot(S.xz, uSpin);
+  S.xz = rot(S.xz, uSpin0); // пятно привязано к поверхности и уплывает вместе с ней
 
   vec3 alb = vec3(0.5);
   vec3 emit = vec3(0.0);
@@ -264,12 +272,13 @@ void main() {
     float latd = asin(clamp(lat, -1.0, 1.0));
     vec3 wp = vec3(P.x * 3.0, P.y * 40.0, P.z * 3.0);
     float warp = 0.35 * fbm4(wp) + 0.12 * fbm6(wp * 3.0);
-    float t = latd * 22.0 + warp;
-    float bands = 0.5 + 0.5 * sin(t) * 0.6 + 0.25 * sin(t * 2.7 + 1.3) + 0.15 * sin(t * 6.1 + 0.4);
-    alb = mix(vec3(0.76, 0.64, 0.45), vec3(0.95, 0.88, 0.71), clamp(bands, 0.0, 1.0));
+    float t = latd * 14.0 + warp;
+    float polar = smoothstep(0.75, 1.25, abs(latd)); // у полюса полосы сходят на нет, иначе выходят концентрические «годовые кольца»
+    float bands = 0.5 + (0.3 * sin(t) + 0.12 * sin(t * 2.7 + 1.3) + 0.05 * sin(t * 6.1 + 0.4) * lodS) * (1.0 - polar);
+    alb = mix(vec3(0.8, 0.69, 0.5), vec3(0.94, 0.87, 0.7), clamp(bands, 0.0, 1.0));
     alb = mix(alb, vec3(0.97, 0.92, 0.78), exp(-pow(latd / 0.16, 2.0)) * 0.55);          // экваториальная зона
-    alb = mix(alb, vec3(0.62, 0.66, 0.7), smoothstep(0.85, 1.25, abs(latd)) * 0.55);    // полярная дымка
-    alb *= 0.95 + 0.07 * fbm6(vec3(P.x * 10.0, P.y * 90.0, P.z * 10.0)) * lodS;
+    alb = mix(alb, vec3(0.6, 0.64, 0.68), polar * 0.6);    // полярная дымка
+    alb *= 0.97 + 0.04 * fbm6(vec3(P.x * 10.0, P.y * 60.0, P.z * 10.0)) * lodS;
     // редкие светлые штормы в средних широтах
     float storm = smoothstep(0.62, 0.8, fbm4(vec3(P.x * 9.0, P.y * 9.0, P.z * 9.0) + 4.0)) * exp(-pow((latd - 0.62) / 0.06, 2.0));
     alb = mix(alb, vec3(0.99, 0.96, 0.88), storm * 0.7 * lodS);
