@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">STRATO-MIND</string>
-    <string name="title_activity_main">STRATO-MIND</string>
-    <string name="package_name">kz.yrys.stratomind</string>
-    <string name="custom_url_scheme">kz.yrys.stratomind</string>
-</resources>
