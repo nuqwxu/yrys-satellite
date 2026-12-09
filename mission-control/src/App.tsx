@@ -7,6 +7,7 @@ import { AboutPage } from './components/AboutPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Logo } from './components/Logo';
 import { SpaceBackdrop } from './components/SpaceBackdrop';
+import { useScrollReveal } from './hooks/useScrollReveal';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
 import { readStored, writeStored } from './lib/storage';
@@ -49,6 +50,8 @@ export function App() {
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [scrolled, setScrolled] = useState(false);
   const [ind, setInd] = useState<{ left: number; width: number } | null>(null);
+  const [main, setMain] = useState<HTMLElement | null>(null);
+  useScrollReveal(main);
 
   // шапка становится компактнее, когда страница прокручена
   useEffect(() => {
@@ -175,7 +178,7 @@ export function App() {
           </>
         )}
 
-        <main id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        <main ref={setMain} id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           <ErrorBoundary key={tab}>
             <Suspense fallback={<div className="page-skeleton" aria-busy="true" aria-label={t('loading')}><div className="skeleton" /><div className="skeleton" /></div>}>
               {tab === 'about' && <AboutPage sim={sim} />}

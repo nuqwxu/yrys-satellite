@@ -984,6 +984,11 @@ mark { background: none; color: var(--accent); }
   .systems > .breakit { padding-right: 0 !important; }
 }
 
+/* появление блоков пульта при прокрутке (src/hooks/useScrollReveal.ts); translate/scale не мешают собственным transform блоков */
+[data-rv="1"] { transition: opacity 0.6s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.panel[data-rv="0"] { opacity: 0; translate: 0 28px; scale: 0.985; }
+[data-rv="0"]:not(.panel) { opacity: 0; translate: 0 12px; }
+
 @media (prefers-reduced-motion: reduce) {
   .pic-beam { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -998,4 +1003,5 @@ mark { background: none; color: var(--accent); }
   .events { max-height: none; }
 
   .panel { break-inside: avoid; border: 1px solid var(--line); }
+  [data-rv] { opacity: 1 !important; translate: none !important; scale: none !important; }
 }
