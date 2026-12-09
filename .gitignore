@@ -1,3 +1,8 @@
 node_modules/
 dist/
 .DS_Store
+__pycache__/
+.venv/
+.pytest_cache/
+strato-mind/server/data/
+strato-mind/app/dev-dist/
