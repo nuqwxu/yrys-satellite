@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
-import { Pause, Play, Presentation, RotateCcw, Save } from 'lucide-react';
+import { Presentation, Save } from 'lucide-react';
 import { useStore, useT } from '../store/store';
 import { demo, setMode, sim } from '../sources/controller';
 import { saveLocal } from '../store/persist';
@@ -72,14 +72,11 @@ export default function Simulator() {
       <PageHeader title={t('Симулятор полёта', 'Flight Simulator')}
         sub={t('Работает без оборудования. Модель: стандартная атмосфера + паспортные погрешности и ограничения датчиков. Все данные помечены SIMULATED.', 'Runs without hardware. Model: standard atmosphere + sensor accuracy and limits. All data is labelled SIMULATED.')}
         right={<>
-          {v.running ? <button className="btn btn-primary" onClick={() => sim.pause()}><Pause size={16} />{t('Пауза', 'Pause')}</button>
-            : <button className="btn btn-primary" onClick={() => sim.start()}><Play size={16} />{v.time > 0 ? t('Продолжить', 'Resume') : t('Запуск', 'Start')}</button>}
-          <button className="btn" onClick={() => { demo.stop(); sim.reset(); }}><RotateCcw size={16} />{t('Перезапуск', 'Restart')}</button>
           <button className="btn" disabled={data.length < 5} onClick={async () => {
             const meta = await saveLocal(`SIM ${new Date().toLocaleString()}`, 'sim', useStore.getState().buffers.sim);
             setSaved(meta.name);
           }}><Save size={16} />{t('Сохранить прогон', 'Save run')}</button>
-          <button className="btn border-mode-sim/40 text-mode-sim" onClick={() => demo.start()}><Presentation size={16} />{t('Демо для жюри', 'Jury demo')}</button>
+          <button className="btn btn-primary" onClick={() => demo.start()}><Presentation size={16} />{t('Демо для жюри', 'Jury demo')}</button>
         </>} />
       {saved && <div className="mb-3 rounded-lg border border-good/40 bg-good/10 px-3 py-2 text-sm">{t('Сохранено в «Истории» (симуляции)', 'Saved to History (simulations)')}: {saved}</div>}
 

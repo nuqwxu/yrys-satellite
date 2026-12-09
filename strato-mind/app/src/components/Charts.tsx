@@ -4,7 +4,7 @@ import { breakGaps, downsample, medianInterval, type Pt } from '../core/downsamp
 import { fmtTime } from '../lib/hooks';
 
 export const SERIES = ['var(--color-s1)', 'var(--color-s2)', 'var(--color-s3)'];
-const AXIS = { stroke: 'rgb(255 255 255 / 0.12)', tick: { fill: '#6f7d96', fontSize: 11 }, tickLine: false } as const;
+const AXIS = { stroke: 'rgb(255 255 255 / 0.12)', tick: { fill: '#7b8197', fontSize: 11, fontFamily: 'JetBrains Mono, ui-monospace, monospace' }, tickLine: false } as const;
 const GRID = <CartesianGrid stroke="rgb(255 255 255 / 0.05)" vertical={false} />;
 
 export interface Series { key: string; label: string; color?: string; points: Pt[] }
@@ -23,7 +23,7 @@ interface Props {
 function TooltipBox({ active, payload, label, unit, digits, names }: { active?: boolean; payload?: { dataKey: string; value: number | null; color: string }[]; label?: number; unit?: string; digits: number; names: Record<string, string> }) {
   if (!active || !payload?.length || label == null) return null;
   return (
-    <div className="rounded-lg border border-line-strong bg-graphite px-3 py-2 text-xs shadow-xl">
+    <div className="rounded-lg bg-raised px-3 py-2 text-xs shadow-[0_6px_20px_rgb(0_0_0/.4)]">
       <div className="mb-1 text-ink-3">{fmtTime(label)}</div>
       {payload.map((p) => (
         <div key={p.dataKey} className="flex items-center gap-2">
@@ -67,7 +67,7 @@ export const TimeChart = memo(function TimeChart({ series, unit, digits = 1, hei
           {band && <ReferenceArea y1={band[0]} y2={band[1]} fill="rgb(251 179 21 / 0.06)" stroke="none" ifOverflow="hidden" />}
           <Tooltip content={<TooltipBox unit={unit} digits={digits} names={names} />} cursor={{ stroke: 'rgb(255 255 255 / 0.25)' }} isAnimationActive={false} />
           {series.map((s, i) => (
-            <Line key={s.key} dataKey={s.key} stroke={s.color ?? SERIES[i]} strokeWidth={2} dot={false} isAnimationActive={false} connectNulls={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-panel)' }} />
+            <Line key={s.key} dataKey={s.key} stroke={s.color ?? (series.length === 1 ? 'var(--color-sky)' : SERIES[i])} strokeWidth={2} dot={false} isAnimationActive={false} connectNulls={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-panel)' }} />
           ))}
         </LineChart>
       </ResponsiveContainer>
@@ -104,7 +104,7 @@ export function ProfileChart({ measured, model, xLabel, height = 260, measuredLa
           <YAxis dataKey="y" type="number" domain={[0, 'auto']} allowDataOverflow {...AXIS} width={48} tickFormatter={(v: number) => `${(v / 1000).toFixed(v < 10000 ? 1 : 0)}k`} />
           <Tooltip isAnimationActive={false} cursor={{ stroke: 'rgb(255 255 255 / 0.2)' }}
             content={({ active, payload }) => active && payload?.length ? (
-              <div className="rounded-lg border border-line-strong bg-graphite px-3 py-2 text-xs shadow-xl">
+              <div className="rounded-lg bg-raised px-3 py-2 text-xs shadow-[0_6px_20px_rgb(0_0_0/.4)]">
                 <div className="num text-ink">{(payload[0].payload as { x: number }).x.toFixed(1)} {xLabel}</div>
                 <div className="num text-ink-3">{Math.round((payload[0].payload as { y: number }).y)} m</div>
               </div>) : null} />
@@ -116,7 +116,7 @@ export function ProfileChart({ measured, model, xLabel, height = 260, measuredLa
   );
 }
 
-export const Sparkline = memo(function Sparkline({ points, color = 'var(--color-s1)' }: { points: Pt[]; color?: string }) {
+export const Sparkline = memo(function Sparkline({ points, color = 'var(--color-sky)' }: { points: Pt[]; color?: string }) {
   const data = useMemo(() => downsample(points.slice(-240), 120), [points]);
   if (data.length < 2) return <div className="h-9" />;
   return (

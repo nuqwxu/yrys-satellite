@@ -1,11 +1,10 @@
-import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { Activity, BarChart3, Box, FlaskConical, History, LayoutDashboard, Map as MapIcon, Menu, MoreHorizontal, Presentation, Server, Settings as SettingsIcon, X } from 'lucide-react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Activity, BarChart3, Box, FlaskConical, History, LayoutDashboard, Map as MapIcon, MoreHorizontal, Pause, Play, Presentation, RotateCcw, Server, Settings as SettingsIcon, X } from 'lucide-react';
 import { useStore, useT } from './store/store';
-import { demo, setMode } from './sources/controller';
+import { demo, replay, setMode, sim } from './sources/controller';
 import { DEMO_STEPS } from './sim/demo';
-import ReplayBar from './components/ReplayBar';
-import { MODE_META, Segmented, StatusPill } from './components/ui';
-import { fmtAge, useLast, useStale } from './lib/hooks';
+import { MODE_META } from './components/ui';
+import { fmtAge, fmtTime, useLast, useStale } from './lib/hooks';
 import type { Mode } from './core/types';
 import Dashboard from './pages/Dashboard';
 import Telemetry from './pages/Telemetry';
@@ -20,13 +19,13 @@ const MapPage = lazy(() => import('./pages/MapPage'));
 
 const PAGES = [
   { id: 'dashboard', Icon: LayoutDashboard, ru: 'Обзор', en: 'Dashboard', C: Dashboard },
-  { id: 'telemetry', Icon: Activity, ru: 'Телеметрия', en: 'Live Telemetry', C: Telemetry },
+  { id: 'telemetry', Icon: Activity, ru: 'Телеметрия', en: 'Telemetry', C: Telemetry },
   { id: 'view3d', Icon: Box, ru: '3D-модель', en: '3D View', C: View3D },
   { id: 'map', Icon: MapIcon, ru: 'Карта', en: 'Map', C: MapPage },
-  { id: 'simulator', Icon: FlaskConical, ru: 'Симулятор', en: 'Flight Simulator', C: Simulator },
+  { id: 'simulator', Icon: FlaskConical, ru: 'Симулятор', en: 'Simulator', C: Simulator },
   { id: 'analytics', Icon: BarChart3, ru: 'Аналитика', en: 'Analytics', C: Analytics },
   { id: 'history', Icon: History, ru: 'История', en: 'History', C: HistoryPage },
-  { id: 'system', Icon: Server, ru: 'Система', en: 'System Status', C: SystemPage },
+  { id: 'system', Icon: Server, ru: 'Система', en: 'System', C: SystemPage },
   { id: 'settings', Icon: SettingsIcon, ru: 'Настройки', en: 'Settings', C: SettingsPage },
 ] as const;
 const PHONE_TABS = ['dashboard', 'telemetry', 'view3d', 'simulator'];
@@ -47,48 +46,192 @@ class Boundary extends Component<{ children: ReactNode; resetKey: string }, { er
   }
 }
 
-function Logo() {
+/** Фон «вид из стратосферы»: звёзды и край Земли, который поднимается под подвал в конце страницы */
+function SpaceBackdrop({ page }: { page: string }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const footer = document.querySelector<HTMLElement>('.site-footer');
+      const left = root.scrollHeight - window.innerHeight - window.scrollY;
+      const r = (document.querySelector<HTMLElement>('.earth')?.offsetWidth ?? 2400) / 2;
+      const half = Math.min(window.innerWidth / 2, r * 0.9);
+      const drop = r - Math.sqrt(r * r - half * half);
+      const atEnd = 96 - ((footer?.offsetHeight ?? 0) + drop + 24);
+      root.style.setProperty('--earth-shift', `${Math.min(380, atEnd + Math.max(0, left)).toFixed(1)}px`);
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const ro = new ResizeObserver(schedule);
+    ro.observe(document.body);
+    return () => { window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); ro.disconnect(); cancelAnimationFrame(raf); };
+  }, [page]);
   return (
-    <div className="flex items-center gap-2.5">
-      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden>
-        <circle cx="16" cy="16" r="14" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" opacity=".5" />
-        <ellipse cx="16" cy="16" rx="14" ry="5" fill="none" stroke="var(--color-accent)" strokeWidth="1.5" transform="rotate(-25 16 16)" />
-        <rect x="12" y="12" width="8" height="8" rx="1.5" fill="var(--color-accent)" />
-      </svg>
-      <div className="leading-none">
-        <div className="text-[15px] font-bold tracking-[0.12em]">STRATO-MIND</div>
-        <div className="mt-1 text-[10px] font-semibold tracking-[0.22em] text-ink-3">MISSION CONTROL</div>
-      </div>
+    <div className="space" aria-hidden="true">
+      <div className="stars-far" /><div className="stars-near" /><div className="shooting-star" /><div className="earth" />
     </div>
   );
 }
 
-function LinkIndicator() {
+/** Знак YRYS (аэростат на стропе + спутник) и надпись STRATO-MIND */
+function Logo({ compact }: { compact?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <svg viewBox="0 0 32 32" width={28} height={28} aria-hidden="true" className="text-white">
+        <circle cx="16" cy="10.5" r="7.75" fill="none" stroke="currentColor" strokeWidth="2.5" />
+        <path d="M16 18.25v4.25" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        <rect x="11.5" y="22.5" width="9" height="7" rx="1.75" fill="var(--color-accent)" />
+      </svg>
+      <span className="flex items-baseline gap-2">
+        <b className="text-base font-bold tracking-[0.08em]">STRATO-MIND</b>
+        {!compact && <span className="hidden text-sm text-ink-2 2xl:inline">Mission Control</span>}
+      </span>
+    </span>
+  );
+}
+
+function ModeBadge({ mode }: { mode: Mode }) {
+  const t = useT();
+  const m = MODE_META[mode];
+  const label = mode === 'sim' ? t('Симуляция', 'Simulation') : mode === 'live' ? 'LIVE LAB' : t('Повтор', 'Replay');
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-medium" style={{ color: m.color, background: `color-mix(in srgb, ${m.color} 14%, transparent)` }}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />{label}
+    </span>
+  );
+}
+
+function Tabs() {
+  const t = useT();
+  const page = useStore((s) => s.page);
+  const go = useStore((s) => s.go);
+  const lang = useStore((s) => s.settings.lang);
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [ind, setInd] = useState({ x: 0, w: 0 });
+  useLayoutEffect(() => {
+    const place = () => { const b = refs.current[page]; if (b) setInd({ x: b.offsetLeft, w: b.offsetWidth }); };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [page, lang]);
+  return (
+    <div className="tabs" role="tablist">
+      <span className="tab-ind" style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />
+      {PAGES.map((p) => (
+        <button key={p.id} ref={(el) => { refs.current[p.id] = el; }} role="tab" aria-selected={page === p.id} className={page === p.id ? 'on' : ''} onClick={() => go(p.id)}>
+          {t(p.ru, p.en)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Seg<T extends string | number>({ value, options, onChange, mono, sm }: { value: T; options: { value: NoInfer<T>; label: ReactNode }[]; onChange(v: NoInfer<T>): void; mono?: boolean; sm?: boolean }) {
+  return (
+    <div className={`seg ${mono ? 'mono' : ''} ${sm ? 'sm' : ''}`}>
+      {options.map((o) => <button key={String(o.value)} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  );
+}
+
+function Phases({ items }: { items: { label: string; cls: string }[] }) {
+  return (
+    <ul className="m-0 flex min-w-0 list-none gap-2 p-0">
+      {items.map((it, i) => (
+        <li key={i} className={`flex flex-1 flex-col gap-2 text-xs ${it.cls === 'now' ? 'font-semibold text-ink' : it.cls === 'done' ? 'text-ink-2' : it.cls ? 'text-ink' : 'text-ink-3'}`}>
+          <i className={`phase-bar ${it.cls}`} />
+          <span className="truncate">{it.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const clockT = (ms: number) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `T+${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
+};
+
+/** Верхняя полоса пульта: часы, этапы, управление — как на сайте YRYS */
+function Hero() {
   const t = useT();
   const mode = useStore((s) => s.mode);
-  const ws = useStore((s) => s.link.ws);
-  const serial = useStore((s) => s.link.health?.serial.state);
-  const running = useStore((s) => s.sim.running);
-  const playing = useStore((s) => s.replay.playing);
-  const data = useStore((s) => s.buffers[s.mode]);
+  const simV = useStore((s) => s.sim);
+  const rep = useStore((s) => s.replay);
+  const link = useStore((s) => s.link);
   const lang = useStore((s) => s.settings.lang);
+  const go = useStore((s) => s.go);
+  const data = useStore((s) => s.buffers[s.mode]);
   const last = useLast(data);
   const { stale, age } = useStale(last);
 
-  let st: 'ok' | 'warn' | 'bad' | 'off' | 'stale' = 'off', label = '';
-  if (mode === 'sim') { st = running ? 'ok' : 'off'; label = running ? t('Симуляция идёт', 'Simulating') : t('Пауза', 'Paused'); }
-  else if (mode === 'replay') { st = playing ? 'ok' : 'off'; label = playing ? t('Воспроизведение', 'Playing') : t('Пауза', 'Paused'); }
-  else if (ws !== 'open') { st = 'bad'; label = ws === 'connecting' ? t('Подключение…', 'Connecting…') : t('Нет связи с сервером', 'Server offline'); }
-  else if (serial !== 'connected' && serial !== 'waiting') { st = 'warn'; label = t('ESP32 не подключена', 'ESP32 not connected'); }
-  else if (stale || serial === 'waiting') { st = 'stale'; label = t('Нет новых данных', 'No new data'); }
-  else { st = 'ok'; label = t('Приём данных', 'Receiving'); }
+  let clockLabel = '', clock = '', phases: { label: string; cls: string }[] = [], actions: ReactNode = null, note: ReactNode = null;
+
+  if (mode === 'sim') {
+    const order = ['pad', 'ascent', 'descent', 'landed'];
+    const idx = simV.phase === 'manual' ? -1 : order.indexOf(simV.phase);
+    clockLabel = simV.time === 0 ? t('Предстартовая подготовка', 'Pre-launch') : simV.phase === 'manual' ? t('Ручная высота · симуляция', 'Manual altitude · simulation') : t('Время полёта · симуляция', 'Flight time · simulation');
+    clock = clockT(simV.time * 1000);
+    phases = [t('Старт', 'Pad'), t('Подъём', 'Ascent'), t('Спуск', 'Descent'), t('Посадка', 'Landed')].map((label, i) => ({ label, cls: i < idx ? 'done' : i === idx ? 'now' : '' }));
+    actions = (
+      <>
+        <Seg value={simV.speed} onChange={(v) => sim.setSpeed(v)} mono options={[1, 5, 10, 25, 60].map((x) => ({ value: x, label: `×${x}` }))} />
+        <button className="btn" onClick={() => { demo.stop(); sim.reset(); }}><RotateCcw size={15} /><span className="hidden sm:inline">{t('Перезапуск', 'Restart')}</span></button>
+        {simV.running ? <button className="btn btn-primary" onClick={() => sim.pause()}><Pause size={15} />{t('Пауза', 'Pause')}</button>
+          : <button className="btn btn-primary" onClick={() => sim.start()}><Play size={15} />{simV.time > 0 ? t('Продолжить', 'Resume') : t('Запуск', 'Launch')}</button>}
+      </>
+    );
+    note = t('Все значения в этом режиме искусственные и помечены SIM. Оборудование не нужно.', 'All values in this mode are artificial and marked SIM. No hardware needed.');
+  } else if (mode === 'live') {
+    const serial = link.health?.serial.state;
+    const srv = link.ws === 'open' ? 'ok' : link.ws === 'connecting' ? 'warn' : 'bad';
+    const usb = link.ws !== 'open' ? '' : serial === 'connected' || serial === 'waiting' ? 'ok' : serial === 'error' ? 'bad' : 'warn';
+    const dat = !last ? (usb === 'ok' ? 'warn' : '') : stale ? 'warn' : 'ok';
+    clockLabel = t('Последнее измерение', 'Last measurement');
+    clock = last ? fmtTime(last.t) : '--:--:--';
+    phases = [
+      { label: t('Сервер', 'Server'), cls: srv },
+      { label: 'USB · ESP32', cls: usb },
+      { label: t('Данные', 'Data'), cls: dat },
+    ];
+    actions = <button className="btn" onClick={() => go('system')}><Server size={15} />{t('Подключение', 'Connection')}</button>;
+    note = link.ws !== 'open' ? t('Нет связи с сервером ноутбука — откройте «Подключение».', 'No connection to the laptop server — open Connection.')
+      : serial !== 'connected' && serial !== 'waiting' ? t('Сервер работает, ESP32 не подключена. Реальные значения появятся только от прототипа.', 'Server is up, ESP32 not connected. Real values come only from the prototype.')
+        : last ? `${t('Данные получены', 'Data received')} ${fmtAge(age, lang)}${stale ? ` — ${t('устарели', 'stale')}` : ''}` : t('Ждём первый пакет…', 'Waiting for the first packet…');
+  } else {
+    const first = replay.all()[0]?.t ?? 0;
+    clockLabel = rep.exp ? rep.exp.name : t('Запись не выбрана', 'No recording');
+    clock = clockT(last && first ? last.t - first : 0);
+    actions = rep.exp ? (
+      <>
+        <Seg value={rep.speed} onChange={(v) => replay.setSpeed(v)} mono options={[1, 10, 50].map((x) => ({ value: x, label: `×${x}` }))} />
+        {rep.playing ? <button className="btn btn-primary" onClick={() => replay.pause()}><Pause size={15} />{t('Пауза', 'Pause')}</button>
+          : <button className="btn btn-primary" onClick={() => replay.play()}><Play size={15} />{t('Воспроизвести', 'Play')}</button>}
+      </>
+    ) : <button className="btn btn-primary" onClick={() => go('history')}><History size={15} />{t('Выбрать запись', 'Choose recording')}</button>;
+    note = rep.exp ? `${rep.pos} / ${rep.total} ${t('измерений', 'measurements')}` : t('Откройте эксперимент в «Истории», чтобы воспроизвести его.', 'Open an experiment in History to replay it.');
+  }
 
   return (
-    <div className="flex items-center gap-3">
-      <StatusPill status={st} label={label} />
-      <span className={`hidden text-xs sm:inline ${stale ? 'text-warn' : 'text-ink-3'}`}>
-        {last ? `${t('посл. измерение', 'last')}: ${fmtAge(age, lang)}` : t('измерений нет', 'no data')}
-      </span>
+    <div className="px-[var(--page-x)] pb-1 pt-4 md:pt-7">
+      <div className="flex flex-wrap items-end gap-x-12 gap-y-4">
+        <div className="hidden flex-col gap-1 md:flex">
+          <span className="max-w-80 truncate text-sm text-ink-2">{clockLabel}</span>
+          <b className="num text-[44px] font-semibold leading-[1.05] tracking-[-0.04em]">{clock}</b>
+        </div>
+        <div className="flex min-w-[260px] flex-1 flex-col gap-3 md:mb-1.5">
+          <div className="self-start"><Seg value={mode} onChange={setMode} sm options={[{ value: 'sim', label: 'SIMULATION' }, { value: 'live', label: 'LIVE LAB' }, { value: 'replay', label: 'REPLAY' }]} /></div>
+          {mode === 'replay'
+            ? (rep.exp ? <input type="range" min={0} max={rep.total} value={rep.pos} onChange={(e) => replay.seek(Number(e.target.value))} aria-label="seek" /> : null)
+            : <Phases items={phases} />}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 md:mb-1.5">{actions}</div>
+      </div>
+      {note && <p className="mt-3 text-xs text-ink-3">{note}</p>}
     </div>
   );
 }
@@ -101,14 +244,14 @@ function DemoOverlay() {
   const step = DEMO_STEPS[d.step];
   const last = d.step === DEMO_STEPS.length - 1;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-3 md:bottom-6 md:left-60">
-      <div className="pointer-events-auto w-full max-w-xl rounded-2xl border border-mode-sim/40 bg-graphite/95 p-4 shadow-2xl backdrop-blur fade-in" key={d.step}>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bnav-h,0px)+12px)] z-[1001] flex justify-center px-3 md:bottom-6">
+      <div className="pointer-events-auto w-full max-w-xl rounded-[20px] bg-raised/95 p-5 shadow-[0_12px_32px_rgb(0_0_0/.6)] backdrop-blur fade-in" key={d.step}>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-bold tracking-wider text-mode-sim">{t('ДЕМОНСТРАЦИЯ ДЛЯ ЖЮРИ', 'JURY DEMO')} · {d.step + 1}/{DEMO_STEPS.length}</span>
+          <span className="label !text-accent">{t('Демонстрация для жюри', 'Jury demo')} · {d.step + 1}/{DEMO_STEPS.length}</span>
           <button className="btn btn-sm" onClick={() => demo.stop()}><X size={14} />{last ? t('Закрыть', 'Close') : t('Остановить', 'Stop')}</button>
         </div>
-        <p className="mt-2 text-sm leading-relaxed">{step?.[lang]}</p>
-        <div className="mt-3 h-1 overflow-hidden rounded bg-white/10"><div className="h-full bg-mode-sim transition-all" style={{ width: `${((d.step + 1) / DEMO_STEPS.length) * 100}%` }} /></div>
+        <p className="mt-2 text-[15px] leading-relaxed">{step?.[lang]}</p>
+        <div className="mt-4 flex gap-1.5">{DEMO_STEPS.map((_, i) => <i key={i} className={`phase-bar flex-1 ${i < d.step ? 'done' : i === d.step ? 'now' : ''}`} />)}</div>
       </div>
     </div>
   );
@@ -119,90 +262,73 @@ export default function App() {
   const page = useStore((s) => s.page);
   const go = useStore((s) => s.go);
   const mode = useStore((s) => s.mode);
-  const menuOpen = useStore((s) => s.menuOpen);
-  const setMenu = useStore((s) => s.setMenu);
   const lang = useStore((s) => s.settings.lang);
+  const setSettings = useStore((s) => s.setSettings);
+  const simTime = useStore((s) => s.sim.time);
+  const [more, setMore] = useState(false);
   const cur = PAGES.find((p) => p.id === page) ?? PAGES[0];
-  const meta = MODE_META[mode];
 
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { window.scrollTo(0, 0); }, [page]);
   useEffect(() => {
     const onHash = () => { const id = location.hash.slice(2); if (PAGES.some((p) => p.id === id)) useStore.setState({ page: id }); };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const nav = (
-    <nav className="flex flex-col gap-0.5">
-      {PAGES.map(({ id, Icon, ru, en }) => (
-        <button key={id} onClick={() => go(id)}
-          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${page === id ? 'bg-accent/12 text-accent' : 'text-ink-2 hover:bg-white/4 hover:text-ink'}`}>
-          <Icon size={18} />{t(ru, en)}
-        </button>
-      ))}
-      <button onClick={() => demo.start()} className="mt-3 flex items-center gap-3 rounded-lg border border-mode-sim/30 px-3 py-2.5 text-left text-sm font-semibold text-mode-sim hover:bg-mode-sim/10">
-        <Presentation size={18} />{t('Демо для жюри', 'Jury demo')}
-      </button>
-    </nav>
-  );
-
+  const footLink = 'text-white underline decoration-white/35 underline-offset-[3px] hover:decoration-white';
   return (
-    <div className="flex h-full">
-      {/* боковое меню: планшет и компьютер */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-[#0c1320] p-4 pt-[max(1.25rem,env(safe-area-inset-top))] md:flex">
-        <div className="mb-6 px-1"><Logo /></div>
-        {nav}
-        <div className="mt-auto px-1 text-[11px] leading-relaxed text-ink-3">YRYS Satellite Launch 2027<br />v1.0 · {t('школьный проект', 'school project')}</div>
-      </aside>
-
-      {/* выдвижное меню: телефон */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" onClick={() => setMenu(false)}>
-          <div className="absolute inset-0 bg-black/60" />
-          <aside className="absolute inset-y-0 left-0 w-72 overflow-y-auto bg-[#0c1320] p-4 pt-[max(1.25rem,env(safe-area-inset-top))] fade-in" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-6 flex items-center justify-between"><Logo /><button className="btn btn-sm" onClick={() => setMenu(false)} aria-label="close"><X size={16} /></button></div>
-            {nav}
-          </aside>
+    <div className="flex min-h-full flex-col">
+      <SpaceBackdrop page={page} />
+      <header className="nav">
+        <button className="rounded-lg" onClick={() => go('dashboard')} aria-label="STRATO-MIND"><Logo /></button>
+        <Tabs />
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
+          {mode === 'sim' && <span className="num text-sm font-semibold md:hidden">{clockT(simTime * 1000)}</span>}
+          <ModeBadge mode={mode} />
+          <button className="btn btn-quiet btn-sm !min-h-7 !px-2 text-xs" onClick={() => setSettings({ lang: lang === 'ru' ? 'en' : 'ru' })}>{lang === 'ru' ? 'EN' : 'RU'}</button>
         </div>
+      </header>
+
+      <Hero />
+
+      <main className="flex-1 px-[var(--page-x)] pb-6 pt-4">
+        <Boundary resetKey={page}>
+          <Suspense fallback={<div className="panel h-96 animate-pulse" />}>
+            <div className="fade-in" key={cur.id}><cur.C /></div>
+          </Suspense>
+        </Boundary>
+      </main>
+
+      <footer className="site-footer">
+        <div className="grid max-w-[46ch] gap-2">
+          <Logo compact />
+          <span>{t('Школьный атмосферный спутник. YRYS Satellite Launch 2027. Команда: электронщик, программист, конструктор, исследователь.', 'School atmospheric satellite. YRYS Satellite Launch 2027. Team: electronics, software, design, research.')}</span>
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <button className={footLink} onClick={() => demo.start()}>{t('Демо для жюри', 'Jury demo')}</button>
+          <button className={footLink} onClick={() => go('system')}>{t('Подключение прототипа', 'Prototype connection')}</button>
+          <button className={footLink} onClick={() => go('settings')}>{t('Датчики и настройки', 'Sensors & settings')}</button>
+        </div>
+      </footer>
+
+      <nav className="bottom-nav">
+        {PAGES.filter((p) => PHONE_TABS.includes(p.id)).map(({ id, Icon, ru, en }) => (
+          <button key={id} className={page === id ? 'on' : ''} onClick={() => { setMore(false); go(id); }}><Icon size={22} />{t(ru, en).split(/[ -]/)[0]}</button>
+        ))}
+        <button className={!PHONE_TABS.includes(page) ? 'on' : ''} onClick={() => setMore((m) => !m)}><MoreHorizontal size={22} />{t('Ещё', 'More')}</button>
+      </nav>
+      {more && (
+        <>
+          <div className="fixed inset-0 z-[1002]" onClick={() => setMore(false)} />
+          <div className="more-sheet">
+            {PAGES.filter((p) => !PHONE_TABS.includes(p.id)).map(({ id, Icon, ru, en }) => (
+              <button key={id} className={page === id ? 'on' : ''} onClick={() => { setMore(false); go(id); }}><Icon size={20} />{t(ru, en)}</button>
+            ))}
+            <button onClick={() => { setMore(false); demo.start(); }}><Presentation size={20} />{t('Демо для жюри', 'Jury demo')}</button>
+          </div>
+        </>
       )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="safe-top sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 md:px-6">
-            <button className="btn btn-sm md:hidden" onClick={() => setMenu(true)} aria-label="menu"><Menu size={16} /></button>
-            <Segmented<Mode> value={mode} onChange={setMode} size="sm" options={[
-              { value: 'sim', label: 'SIMULATION' }, { value: 'live', label: 'LIVE LAB' }, { value: 'replay', label: 'REPLAY' },
-            ]} />
-            <div className="ml-auto"><LinkIndicator /></div>
-          </div>
-          <div className={`flex items-center gap-2 px-3 py-1 text-[11px] font-semibold tracking-wide md:px-6 ${mode === 'sim' ? 'sim-stripes' : ''}`}
-            style={{ color: meta.color, background: mode === 'sim' ? undefined : `color-mix(in srgb, ${meta.color} 8%, transparent)` }}>
-            <span className="font-bold tracking-wider">{meta.name}</span>
-            <span className="text-ink-2">— {t(meta.ru, meta.en)}</span>
-          </div>
-          {mode === 'replay' && <div className="border-t border-line"><ReplayBar /></div>}
-        </header>
-
-        <main className="scroll-thin flex-1 overflow-y-auto px-3 pb-28 pt-4 md:px-6 md:pb-8">
-          <Boundary resetKey={page}>
-            <Suspense fallback={<div className="panel h-96 animate-pulse" />}>
-              <cur.C key={cur.id} />
-            </Suspense>
-          </Boundary>
-        </main>
-
-        {/* нижняя панель: телефон */}
-        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[#0c1320]/95 backdrop-blur md:hidden">
-          {PAGES.filter((p) => PHONE_TABS.includes(p.id)).map(({ id, Icon, ru, en }) => (
-            <button key={id} onClick={() => go(id)} className={`flex flex-col items-center gap-1 py-2 text-[10px] font-semibold ${page === id ? 'text-accent' : 'text-ink-3'}`}>
-              <Icon size={20} />{t(ru, en).split(' ')[0]}
-            </button>
-          ))}
-          <button onClick={() => setMenu(true)} className={`flex flex-col items-center gap-1 py-2 text-[10px] font-semibold ${PHONE_TABS.includes(page) ? 'text-ink-3' : 'text-accent'}`}>
-            <MoreHorizontal size={20} />{t('Ещё', 'More')}
-          </button>
-        </nav>
-      </div>
       <DemoOverlay />
     </div>
   );

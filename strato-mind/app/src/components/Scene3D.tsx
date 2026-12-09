@@ -40,7 +40,7 @@ function CubeSat() {
         <mesh key={i} position={[x * 0.5, 0, z * 0.5]}><boxGeometry args={[0.08, 1.16, 0.08]} /><meshStandardMaterial color={rail} metalness={0.8} roughness={0.3} /></mesh>
       ))}
       {/* окно датчика освещённости BH1750 и антенна */}
-      <mesh position={[0.2, 0.56, 0.2]}><cylinderGeometry args={[0.07, 0.07, 0.02, 24]} /><meshStandardMaterial color="#cfe8ff" emissive="#4cc3ff" emissiveIntensity={0.4} /></mesh>
+      <mesh position={[0.2, 0.56, 0.2]}><cylinderGeometry args={[0.07, 0.07, 0.02, 24]} /><meshStandardMaterial color="#e9e2ff" emissive="#a78bfa" emissiveIntensity={0.5} /></mesh>
       <mesh position={[-0.25, 0.85, -0.25]}><cylinderGeometry args={[0.012, 0.012, 0.6, 8]} /><meshStandardMaterial color="#d9dde5" metalness={0.9} roughness={0.2} /></mesh>
     </group>
   );
@@ -142,13 +142,13 @@ export default function Scene3D({ height = 420, showAxes = true, modelVersion = 
   useEffect(() => { setGlbError(null); void loadModel().then((m) => setModel(m?.buf ?? null)).catch(() => setModel(null)); }, [modelVersion]);
   if (!hasWebGL()) return <div style={{ height }} className="grid place-items-center text-sm text-ink-3">{lang === 'ru' ? 'WebGL недоступен на этом устройстве — 3D-вид отключён.' : 'WebGL is unavailable on this device — 3D view disabled.'}</div>;
   return (
-    <div style={{ height }} className="relative overflow-hidden rounded-xl bg-[radial-gradient(ellipse_at_top,#16233c,#0a0f1a_70%)]">
+    <div style={{ height }} className="relative overflow-hidden rounded-xl bg-[radial-gradient(ellipse_at_50%_30%,#111a33,#000_72%)]">
       <Canvas camera={{ position: [2.6, 1.9, 2.8], fov: 40 }} dpr={[1, 2]} gl={{ antialias: true }}>
         <ambientLight intensity={0.5} />
         <directionalLight position={[4, 6, 3]} intensity={1.6} />
-        <directionalLight position={[-3, -2, -4]} intensity={0.35} color="#4cc3ff" />
+        <directionalLight position={[-3, -2, -4]} intensity={0.35} color="#5fa8ff" />
         <Body model={glbError ? null : model} showAxes={showAxes} onError={setGlbError} />
-        <gridHelper args={[6, 12, '#1f2d47', '#152036']} position={[0, -1.1, 0]} />
+        <gridHelper args={[6, 12, '#1d2338', '#11162a']} position={[0, -1.1, 0]} />
         <OrbitControls enablePan={false} minDistance={2} maxDistance={8} />
       </Canvas>
       {glbError && <div className="absolute left-3 top-3 rounded-md bg-bad/20 px-2 py-1 text-xs text-bad">{lang === 'ru' ? 'Не удалось открыть GLB — показана временная модель' : 'Could not open GLB — showing placeholder'}: {glbError}</div>}

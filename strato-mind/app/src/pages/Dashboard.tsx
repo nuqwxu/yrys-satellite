@@ -1,11 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
-import { Gauge, Play, Radio } from 'lucide-react';
+import { Compass, Droplets, Gauge, Move3d, Play, Radio, Sun, Thermometer, type LucideIcon } from 'lucide-react';
 import { useData, useStore, useT } from '../store/store';
 import { accelMagnitude, baroAltitude, dewPoint, tilt } from '../core/derived';
 import { SENSORS, type SensorId } from '../core/sensors';
 import { fmt } from '../core/units';
 import type { FieldKey, Measurement } from '../core/types';
-import { fmtAge, fmtTime, useGetter, useLast, useStale, useUnits } from '../lib/hooks';
+import { fmtAge, fmtTime, useCountUp, useFlash, useGetter, useLast, useStale, useUnits } from '../lib/hooks';
 import { Empty, OriginTag, PageHeader, Panel, SensorHint, SourceChip, StatusPill, type Status } from '../components/ui';
 import { Sparkline } from '../components/Charts';
 import { sim } from '../sources/controller';
@@ -25,27 +25,27 @@ export function fieldStatus(last: Measurement | null, keys: FieldKey[], stale: b
   return { s: 'ok', ru: 'Норма', en: 'OK' };
 }
 
-function MetricCard({ title, sensor, hint, value, unit, status, sub, spark, kind = 'measured', origin, stale }: {
-  title: string; sensor?: SensorId; hint?: ReactNode; value: string; unit: string; status: { s: Status; ru: string; en: string };
+function MetricCard({ icon: Icon, title, sensor, value, digits = 1, unit, status, sub, spark, kind = 'measured', origin, stale }: {
+  icon: LucideIcon; title: string; sensor?: SensorId; value: number | string | null; digits?: number; unit: string; status: { s: Status; ru: string; en: string };
   sub?: ReactNode; spark?: { t: number; v: number | null }[]; kind?: 'measured' | 'calculated'; origin?: Measurement['origin']; stale: boolean;
 }) {
   const t = useT();
+  const animated = useCountUp(typeof value === 'number' ? value : null);
+  const text = typeof value === 'string' ? value : value == null ? '—' : fmt(animated ?? value, digits);
+  const flash = useFlash<HTMLDivElement>(typeof value === 'number' ? value.toFixed(digits) : value);
   return (
-    <section className="panel fade-in flex flex-col p-4">
+    <section className="panel flex flex-col p-4 md:p-5">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold text-ink-2">{title}</h3>
-          <SourceChip sensor={sensor} kind={kind} origin={origin} />
-        </div>
-        <div className="flex items-center gap-1">{sensor ? <SensorHint id={sensor} /> : hint}</div>
+        <div className="flex min-w-0 items-center gap-2 text-xs text-ink-2"><Icon size={14} className="shrink-0 text-ink-3" /><span className="truncate">{title}</span></div>
+        {sensor && <SensorHint id={sensor} />}
       </div>
-      <div className={`mt-3 flex items-baseline gap-1.5 transition-opacity ${stale ? 'opacity-45' : ''}`}>
-        <span className="num text-3xl font-semibold tracking-tight">{value}</span>
-        <span className="text-sm text-ink-3">{unit}</span>
+      <div ref={flash} className={`tile-value mt-1 transition-opacity ${stale ? 'opacity-45' : ''} ${value == null ? '!text-ink-3' : ''}`}>
+        {text}<small className="ml-1 font-sans text-sm font-normal tracking-normal text-ink-2">{unit}</small>
       </div>
-      <div className="mt-1 min-h-5 text-xs text-ink-2">{sub}</div>
+      <SourceChip sensor={sensor} kind={kind} origin={origin} />
+      <div className="mt-2 min-h-5 text-xs text-ink-2">{sub}</div>
       {spark && <div className="mt-2"><Sparkline points={spark} /></div>}
-      <div className="mt-auto flex items-center justify-between pt-2"><StatusPill status={status.s} label={t(status.ru, status.en)} /></div>
+      <div className="mt-auto pt-3"><StatusPill status={status.s} label={t(status.ru, status.en)} /></div>
     </section>
   );
 }
@@ -109,23 +109,23 @@ export default function Dashboard() {
         sub={<span className="inline-flex flex-wrap items-center gap-2"><OriginTag origin={o} />{t('Последнее измерение', 'Last measurement')}: <b className="num text-ink">{fmtTime(last.t)}</b> · <span className={stale ? 'font-semibold text-warn' : ''}>{fmtAge(age, lang)}{stale && ` — ${t('данные устарели', 'data is stale')}`}</span></span>} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <MetricCard title={t('Температура', 'Temperature')} sensor="bme280" origin={o} stale={stale}
-          value={fmt(conv('t_bme', tb), 1)} unit={unit('t_bme')} status={fieldStatus(last, ['t_bme'], stale)} spark={spark.t}
+        <MetricCard icon={Thermometer} title={t('Температура', 'Temperature')} sensor="bme280" origin={o} stale={stale}
+          value={conv('t_bme', tb)} digits={1} unit={unit('t_bme')} status={fieldStatus(last, ['t_bme'], stale)} spark={spark.t}
           sub={<>DS18B20: <b className="num">{fmt(conv('t_ds', td), 1)} {unit('t_ds')}</b>{tb != null && td != null && <span className="text-ink-3"> · Δ {fmt(tb - td, 1)}</span>}</>} />
-        <MetricCard title={t('Влажность', 'Humidity')} sensor="bme280" origin={o} stale={stale}
-          value={fmt(rh, 0)} unit="%" status={fieldStatus(last, ['rh'], stale)} spark={spark.rh}
+        <MetricCard icon={Droplets} title={t('Влажность', 'Humidity')} sensor="bme280" origin={o} stale={stale}
+          value={rh} digits={0} unit="%" status={fieldStatus(last, ['rh'], stale)} spark={spark.rh}
           sub={dp != null && <>{t('Точка росы', 'Dew point')}: <b className="num">{fmt(conv('t_bme', dp), 1)} {unit('t_bme')}</b> <i className="text-ink-3">({t('вычислено', 'calculated')})</i></>} />
-        <MetricCard title={t('Атмосферное давление', 'Pressure')} sensor="bme280" origin={o} stale={stale}
-          value={fmt(conv('p', p), unit('p') === 'кПа' || unit('p') === 'kPa' ? 2 : 1)} unit={unit('p')} status={fieldStatus(last, ['p'], stale)} spark={spark.p}
+        <MetricCard icon={Gauge} title={t('Атмосферное давление', 'Pressure')} sensor="bme280" origin={o} stale={stale}
+          value={conv('p', p)} digits={unit('p') === 'кПа' || unit('p') === 'kPa' ? 2 : 1} unit={unit('p')} status={fieldStatus(last, ['p'], stale)} spark={spark.p}
           sub={<>{t('Высота по давлению', 'Pressure altitude')}: <b className="num">{fmt(balt, 0)} {t('м', 'm')}</b> <i className="text-ink-3">({t('вычислено, МСА', 'calculated, ISA')})</i>
             {last.sim && <span className="block text-mode-sim">{t('Высота модели', 'Model altitude')}: <b className="num">{last.sim.alt} {t('м', 'm')}</b> · SIM</span>}</>} />
-        <MetricCard title={t('Освещённость', 'Illuminance')} sensor="bh1750" origin={o} stale={stale}
-          value={fmt(lux, 0)} unit={t('лк', 'lx')} status={fieldStatus(last, ['lux'], stale)} spark={spark.lux}
+        <MetricCard icon={Sun} title={t('Освещённость', 'Illuminance')} sensor="bh1750" origin={o} stale={stale}
+          value={lux} digits={0} unit={t('лк', 'lx')} status={fieldStatus(last, ['lux'], stale)} spark={spark.lux}
           sub={lux != null && lux >= 65535 ? <span className="text-warn">{t('Насыщение датчика: реальное значение выше', 'Sensor saturated: real value is higher')}</span> : null} />
-        <MetricCard title={t('Ускорение', 'Acceleration')} sensor="mpu6050" origin={o} stale={stale}
-          value={fmt(a == null ? null : conv('az', a), 2)} unit={unit('az')} status={fieldStatus(last, ['ax', 'ay', 'az'], stale)} spark={spark.a}
+        <MetricCard icon={Move3d} title={t('Ускорение', 'Acceleration')} sensor="mpu6050" origin={o} stale={stale}
+          value={a == null ? null : conv('az', a)} digits={2} unit={unit('az')} status={fieldStatus(last, ['ax', 'ay', 'az'], stale)} spark={spark.a}
           sub={<span className="num">X {fmt(conv('ax', get(last, 'ax')), 2)} · Y {fmt(conv('ay', get(last, 'ay')), 2)} · Z {fmt(conv('az', get(last, 'az')), 2)}</span>} />
-        <MetricCard title={t('Ориентация', 'Orientation')} sensor="mpu6050" kind="calculated" origin={o} stale={stale}
+        <MetricCard icon={Compass} title={t('Ориентация', 'Orientation')} sensor="mpu6050" kind="calculated" origin={o} stale={stale}
           value={tl ? `${fmt(tl.roll, 0)}° / ${fmt(tl.pitch, 0)}°` : '—'} unit={t('крен / тангаж', 'roll / pitch')} status={fieldStatus(last, ['ax', 'ay', 'az'], stale)}
           sub={<>{tl && !tl.reliable && <span className="block text-warn">{t('Есть собственное ускорение — наклон неточен', 'Linear acceleration present — tilt is approximate')}</span>}
             {t('Курс', 'Heading')}: {last.sim ? <b className="num text-mode-sim">{fmt(last.sim.yaw, 0)}° SIM</b> : <span className="text-ink-3">{t('не измеряется (нет магнитометра)', 'not measured (no magnetometer)')}</span>}</>} />

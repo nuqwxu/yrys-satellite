@@ -74,3 +74,40 @@ export function useThrottled<T>(value: T, ms: number): T {
   }, [value, v, ms]);
   return v;
 }
+
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Число плавно «доезжает» до нового значения (как плитки на сайте YRYS) */
+export function useCountUp(target: number | null, ms = 450): number | null {
+  const [v, setV] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (target == null || from.current == null || reduced() || Math.abs(target - from.current) < 1e-9) { from.current = target; setV(target); return; }
+    const start = performance.now(), a = from.current;
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms);
+      const e = 1 - (1 - k) ** 3;
+      setV(a + (target - a) * e);
+      if (k < 1) raf = requestAnimationFrame(step); else from.current = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); from.current = target; };
+  }, [target, ms]);
+  return v;
+}
+
+/** Короткая лавандовая вспышка элемента при смене значения (не чаще раза в 0,9 с) */
+export function useFlash<T extends HTMLElement>(key: unknown) {
+  const ref = useRef<T>(null);
+  const last = useRef(0);
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) { mounted.current = true; return; }
+    const now = performance.now();
+    if (now - last.current < 900 || reduced()) return;
+    last.current = now;
+    ref.current?.animate?.([{ color: '#b9a2fc', textShadow: '0 0 14px rgba(167, 139, 250, 0.85)', offset: 0 }], { duration: 650, easing: 'ease-out' });
+  }, [key]);
+  return ref;
+}

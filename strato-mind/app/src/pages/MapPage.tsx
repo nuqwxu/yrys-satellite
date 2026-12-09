@@ -42,9 +42,9 @@ export default function MapPage() {
       .on('tileerror', () => { if (++errors >= 3) setTilesFailed(true); })
       .on('tileload', () => { errors = 0; setTilesFailed(false); })
       .addTo(m);
-    const track = L.polyline([], { color: '#4cc3ff', weight: 3, opacity: 0.9 }).addTo(m);
-    const start = L.circleMarker(DEFAULT_CENTER, { radius: 6, color: '#0a0f1a', weight: 2, fillColor: '#a3b0c6', fillOpacity: 1 });
-    const now = L.circleMarker(DEFAULT_CENTER, { radius: 8, color: '#0a0f1a', weight: 2, fillColor: '#4cc3ff', fillOpacity: 1 });
+    const track = L.polyline([], { color: '#5fa8ff', weight: 3, opacity: 0.9 }).addTo(m);
+    const start = L.circleMarker(DEFAULT_CENTER, { radius: 6, color: '#05070d', weight: 2, fillColor: '#ffffff', fillOpacity: 1 });
+    const now = L.circleMarker(DEFAULT_CENTER, { radius: 8, color: '#05070d', weight: 2, fillColor: '#a78bfa', fillOpacity: 1 });
     layers.current = { track, start, now };
     map.current = m;
     m.on('dragstart', () => setFollow(false));
@@ -77,7 +77,7 @@ export default function MapPage() {
           <div className="relative m-2 overflow-hidden rounded-xl">
             <div ref={el} className="map-grid h-[min(62vh,560px)] w-full" />
             {isSim && gpsInData && (
-              <div className="sim-stripes pointer-events-none absolute left-3 top-3 z-[500] rounded-md border border-mode-sim/50 bg-bg/80 px-2 py-1 text-[11px] font-bold tracking-wider text-mode-sim">
+              <div className="sim-stripes pointer-events-none absolute right-3 top-3 z-[500] rounded-md border border-mode-sim/50 bg-bg/80 px-2 py-1 text-[11px] font-bold tracking-wider text-mode-sim">
                 {t('ДЕМО-КООРДИНАТЫ · СИМУЛЯЦИЯ', 'DEMO COORDINATES · SIMULATED')}
               </div>
             )}

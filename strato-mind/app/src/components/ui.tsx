@@ -6,14 +6,14 @@ import { useStore, useT } from '../store/store';
 
 export function Panel({ title, right, children, className = '', pad = true }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
-    <section className={`panel fade-in ${className}`}>
+    <section className={`panel ${className}`}>
       {(title || right) && (
-        <header className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-4 md:px-6 md:pt-5">
           <h2 className="label">{title}</h2>
-          <div className="flex items-center gap-2">{right}</div>
+          <div className="flex flex-wrap items-center gap-2">{right}</div>
         </header>
       )}
-      <div className={pad ? 'p-4 pt-2' : ''}>{children}</div>
+      <div className={pad ? 'p-4 pt-3 md:p-6 md:pt-4' : ''}>{children}</div>
     </section>
   );
 }
@@ -21,9 +21,9 @@ export function Panel({ title, right, children, className = '', pad = true }: { 
 export function PageHeader({ title, sub, right }: { title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight md:text-2xl">{title}</h1>
-        {sub && <p className="mt-1 max-w-3xl text-sm text-ink-2">{sub}</p>}
+      <div className="min-w-0">
+        <h1 className="label">{title}</h1>
+        {sub && <div className="mt-2 max-w-[70ch] text-[15px] text-ink-2">{sub}</div>}
       </div>
       {right && <div className="flex flex-wrap items-center gap-2">{right}</div>}
     </div>
@@ -71,9 +71,9 @@ export function ModeTag({ mode, small }: { mode: Mode; small?: boolean }) {
 
 export function OriginTag({ origin }: { origin: Origin }) {
   const t = useT();
-  if (origin === 'sim') return <span className="rounded bg-mode-sim/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-mode-sim">SIMULATED</span>;
-  if (origin === 'microsd') return <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-ink-2">{t('РЕАЛЬНЫЕ · MicroSD', 'REAL · MicroSD')}</span>;
-  return <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-ink-2">{t('РЕАЛЬНЫЕ · LIVE', 'REAL · LIVE')}</span>;
+  if (origin === 'sim') return <span className="rounded-md bg-mode-sim/14 px-2 py-0.5 text-[11px] font-medium tracking-wide text-mode-sim">SIMULATED</span>;
+  if (origin === 'microsd') return <span className="rounded-md bg-mode-live/14 px-2 py-0.5 text-[11px] font-medium tracking-wide text-mode-live">{t('РЕАЛЬНЫЕ · MicroSD', 'REAL · MicroSD')}</span>;
+  return <span className="rounded-md bg-mode-live/14 px-2 py-0.5 text-[11px] font-medium tracking-wide text-mode-live">{t('РЕАЛЬНЫЕ · LIVE', 'REAL · LIVE')}</span>;
 }
 
 /** Источник показателя: датчик + «измерено» / «вычислено» / «симуляция» */
@@ -106,7 +106,7 @@ export function Hint({ children, label }: { children: ReactNode; label?: string 
         <Info size={15} />
       </button>
       {open && (
-        <span role="tooltip" className="absolute right-0 top-7 z-50 w-72 max-w-[80vw] rounded-xl border border-line-strong bg-graphite p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink-2 shadow-2xl fade-in">
+        <span role="tooltip" className="absolute right-0 top-7 z-50 w-72 max-w-[80vw] rounded-xl bg-raised p-3 shadow-[0_12px_32px_rgb(0_0_0/.6)] text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-ink-2 shadow-2xl fade-in">
           {children}
         </span>
       )}
@@ -136,14 +136,11 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
   );
 }
 
-export function Segmented<T extends string | number>({ value, options, onChange, size = 'md' }: { value: T; options: { value: NoInfer<T>; label: ReactNode }[]; onChange(v: NoInfer<T>): void; size?: 'sm' | 'md' }) {
+export function Segmented<T extends string | number>({ value, options, onChange, size = 'md', mono }: { value: T; options: { value: NoInfer<T>; label: ReactNode }[]; onChange(v: NoInfer<T>): void; size?: 'sm' | 'md'; mono?: boolean }) {
   return (
-    <div className="inline-flex rounded-[10px] border border-line bg-panel-2 p-0.5">
+    <div className={`seg ${size === 'sm' ? 'sm' : ''} ${mono ? 'mono' : ''}`}>
       {options.map((o) => (
-        <button key={String(o.value)} type="button" onClick={() => onChange(o.value)}
-          className={`rounded-lg font-semibold transition-colors ${size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'} ${o.value === value ? 'bg-accent/15 text-accent' : 'text-ink-2 hover:text-ink'}`}>
-          {o.label}
-        </button>
+        <button key={String(o.value)} type="button" className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)}>{o.label}</button>
       ))}
     </div>
   );
@@ -151,9 +148,9 @@ export function Segmented<T extends string | number>({ value, options, onChange,
 
 export function Stat({ label, value, sub }: { label: ReactNode; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="subtle px-3 py-2.5">
-      <div className="text-[11px] text-ink-3">{label}</div>
-      <div className="num mt-0.5 text-lg font-semibold">{value}</div>
+    <div className="subtle px-4 py-3">
+      <div className="text-xs text-ink-2">{label}</div>
+      <div className="num mt-1 text-xl font-semibold">{value}</div>
       {sub && <div className="text-[11px] text-ink-3">{sub}</div>}
     </div>
   );
