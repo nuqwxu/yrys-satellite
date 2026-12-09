@@ -85,14 +85,14 @@ export default function SystemPage() {
             <button className="btn btn-primary" type="submit">{t('Подключить', 'Connect')}</button>
           </form>
           <div className="mt-2 text-xs text-ink-3">{t('Используется', 'Using')}: <span className="num text-ink-2">{serverBase() || '—'}</span>{h?.server.lan.length ? <> · {t('адреса ноутбука', 'laptop addresses')}: <span className="num text-ink-2">{h.server.lan.map((ip) => `${ip}:8000`).join(', ')}</span></> : null}</div>
-          {link.ws === 'blocked' || mixedContentBlocked() ? (
+          {link.ws === 'blocked' || mixedContentBlocked() || (link.detail === 'no-address' && location.protocol === 'https:') ? (
             <p className="mt-3 rounded-lg bg-bad/10 p-3 text-xs leading-relaxed text-ink-2">{t('Эта страница открыта по HTTPS (например, GitHub Pages), а сервер ноутбука работает по HTTP — браузер запрещает такое соединение. Решения: установите приложение на телефон (APK/iOS) или откройте в браузере адрес сервера, например http://192.168.1.5:8000 — сервер сам раздаёт это приложение.', 'This page is served over HTTPS (e.g. GitHub Pages) while the laptop server uses HTTP — the browser forbids that. Fix: install the phone app (APK/iOS) or open the server address in the browser, e.g. http://192.168.1.5:8000 — the server hosts this app itself.')}</p>
           ) : link.ws === 'closed' ? (
             <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-ink-2">
               <li>{t('Сервер запущен? На ноутбуке: python -m app (см. README).', 'Is the server running? On the laptop: python -m app (see README).')}</li>
               <li>{t('Телефон и ноутбук в одной Wi-Fi сети? Школьные сети часто блокируют устройства друг от друга — используйте точку доступа телефона.', 'Phone and laptop on the same Wi-Fi? School networks often isolate devices — use a phone hotspot.')}</li>
               <li>{t('Брандмауэр Windows/macOS должен разрешать Python входящие соединения на порт 8000.', 'Windows/macOS firewall must allow Python incoming connections on port 8000.')}</li>
-              <li>{t('Приложение переподключается автоматически', 'The app reconnects automatically')} {link.detail?.startsWith('retry') && `(${link.detail})`}.</li>
+              <li>{t('Приложение переподключается автоматически', 'The app reconnects automatically')}{link.detail?.startsWith('retry') ? ` (${link.detail})` : ''}.</li>
             </ul>
           ) : null}
           {h && <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
