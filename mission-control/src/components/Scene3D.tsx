@@ -130,7 +130,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -177,6 +177,10 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.02;
     scene.add(sun);
+    // контровой свет сзади-слева: обрисовывает силуэт оболочки, купола и граней корпуса
+    const rim = new THREE.DirectionalLight('#bcd2ff', hero ? 1.6 : 0.9);
+    rim.position.set(-12, 8, -14);
+    scene.add(rim);
 
     // — небо —
     const skyUniforms = {
@@ -199,6 +203,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       ground: [new THREE.Color('#6f8659'), new THREE.Color('#47709a'), new THREE.Color('#2f5f93')],
     };
 
+    const M_TARP = new THREE.MeshStandardMaterial({ color: '#3d4c5e', metalness: 0, roughness: 0.85, transparent: true, envMapIntensity: 0.2 });
     let seed = 12345;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
@@ -259,6 +264,50 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     ground.receiveShadow = true;
     scene.add(ground);
 
+    // наземная станция у старта: тренога с антенной Уда-Яги на 433 МГц и стартовый тент
+    const station = new THREE.Group();
+    station.position.set(5.2, GROUND_Y, -3.2);
+    station.rotation.y = -0.6;
+    scene.add(station);
+    {
+      const legMat = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.6, roughness: 0.4 });
+      const alu = new THREE.MeshStandardMaterial({ color: '#c3c8cf', metalness: 1, roughness: 0.3 });
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 8), legMat);
+        leg.position.set(Math.cos(a) * 0.45, 1.05, Math.sin(a) * 0.45);
+        leg.rotation.set(-Math.sin(a) * 0.37, 0, Math.cos(a) * 0.37); // ножки сходятся к мачте
+        leg.castShadow = true;
+        station.add(leg);
+      }
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), legMat);
+      mast.position.y = 2.55;
+      station.add(mast);
+      const yagi = new THREE.Group();
+      yagi.position.y = 3.0;
+      yagi.rotation.z = 0.45; // смотрит вверх, на аэростат
+      station.add(yagi);
+      const boomY = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 0.05), alu);
+      boomY.castShadow = true;
+      yagi.add(boomY);
+      for (let i = 0; i < 6; i++) {
+        const len = i === 0 ? 0.78 : i === 1 ? 0.7 : 0.66 - i * 0.03;
+        const el = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 6), alu);
+        el.rotation.x = Math.PI / 2;
+        el.position.x = -0.95 + i * 0.38;
+        el.castShadow = true;
+        yagi.add(el);
+      }
+      const rx = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.14), new THREE.MeshStandardMaterial({ color: '#1f2329', roughness: 0.6 }));
+      rx.position.set(0, 1.6, 0.06);
+      station.add(rx);
+    }
+    // тент под связкой, на нём раскладывают оболочку перед надувом
+    const tarp = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), M_TARP);
+    tarp.rotation.x = -Math.PI / 2;
+    tarp.receiveShadow = true;
+    scene.add(tarp);
+
     // ——— материалы ———
     const M = {
       alu: new THREE.MeshStandardMaterial({ color: '#b9bec6', metalness: 1, roughness: 0.32 }),
@@ -271,6 +320,11 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       cell: new THREE.MeshStandardMaterial({ color: '#2a66c9', metalness: 0.2, roughness: 0.35 }),
       ceramic: new THREE.MeshStandardMaterial({ color: '#d8cfb4', metalness: 0, roughness: 0.6 }),
       cord: new THREE.MeshStandardMaterial({ color: '#e8eaee', roughness: 0.9 }),
+      smdTan: new THREE.MeshStandardMaterial({ color: '#b89a6a', metalness: 0.1, roughness: 0.5 }),
+      tape: new THREE.MeshStandardMaterial({ color: '#202327', metalness: 0, roughness: 0.45 }),
+      orange: new THREE.MeshStandardMaterial({ color: '#e55a1c', metalness: 0, roughness: 0.6 }),
+      label: new THREE.MeshStandardMaterial({ color: '#e9ecef', metalness: 0, roughness: 0.5 }),
+      red: new THREE.MeshStandardMaterial({ color: '#c62828', metalness: 0, roughness: 0.5 }),
     };
 
     const anchors: Record<string, THREE.Object3D> = {};
@@ -339,6 +393,22 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
         box(0.06, 0.06, 0.915, M.alu, sat, s, y, 0);
       }
     }
+    // опоры на концах направляющих и винты в узлах каркаса
+    const screwGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.012, 10);
+    const screw = (x: number, y: number, z: number, axis: 'x' | 'z') => {
+      const m = new THREE.Mesh(screwGeo, M.steel);
+      m.position.set(x, y, z);
+      if (axis === 'x') m.rotation.z = Math.PI / 2;
+      else m.rotation.x = Math.PI / 2;
+      sat.add(m);
+    };
+    for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+      for (const y of [-0.5925, 0.5925]) box(0.07, 0.03, 0.07, M.alu, sat, x, y, z);
+      for (const y of [-0.5, 0, 0.5]) {
+        screw(x + Math.sign(x) * 0.0435, y, z, 'x');
+        screw(x, y, z + Math.sign(z) * 0.0435, 'z');
+      }
+    }
 
     // теплоизоляция: шесть пенопластовых панелей (раздвигаются в разнесённом виде)
     const foamTex = makeCanvasTexture(256, (c, s) => {
@@ -389,6 +459,26 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     const topPanel = addPanel(0, 1, 0);
     anchor('insulation', panels[1].mesh, -0.04, 0.2, 0.2);
     anchor('cubesat', sat, -0.55, -0.52, 0.55);
+    // выключатель питания и флажок «снять перед полётом» на боковой панели
+    {
+      const side = panels[1].mesh;
+      box(0.13, 0.08, 0.012, M.black, side, -0.04, -0.25, 0.2).rotation.y = Math.PI / 2;
+      const lever = box(0.018, 0.05, 0.018, M.steel, side, -0.06, -0.25, 0.2);
+      lever.rotation.z = 0.5;
+      const tag = box(0.008, 0.2, 0.06, M.red, side, -0.05, -0.42, -0.22);
+      tag.rotation.x = 0.08;
+    }
+    // винты крепления панелей
+    for (const pnl of panels) {
+      const n = pnl.normal;
+      for (const [a, b] of [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]]) {
+        const m = new THREE.Mesh(screwGeo, M.steel);
+        if (n.x) { m.position.set(n.x * 0.04, a, b); m.rotation.z = Math.PI / 2; }
+        else if (n.y) { m.position.set(a, n.y * 0.04, b); }
+        else { m.position.set(a, b, n.z * 0.04); m.rotation.x = Math.PI / 2; }
+        pnl.mesh.add(m);
+      }
+    }
 
     // антенна GPS (керамический патч) и светодиод — на верхней панели, им нужно «видеть» небо
     box(0.3, 0.012, 0.3, M.pcbBlue, topPanel, -0.2, 0.041, -0.18);
@@ -409,6 +499,23 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       sat.add(g);
       box(0.8, 0.018, 0.8, M.pcb, g);
       for (const [x, z] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) cyl(0.038, 0.022, M.brass, g, x, 0, z, 12);
+      // мелочь на плате: резисторы, конденсаторы, микросхемы (одним InstancedMesh на плату)
+      const smd = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.smdTan, 26);
+      const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.black, 6);
+      const mtx = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      for (let i = 0; i < 26; i++) {
+        const along = rnd() > 0.5;
+        mtx.compose(new THREE.Vector3(-0.36 + rnd() * 0.72, 0.014, rnd() > 0.5 ? 0.3 + rnd() * 0.06 : -0.36 + rnd() * 0.06),
+          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), along ? 0 : Math.PI / 2), new THREE.Vector3(0.035, 0.012, 0.018));
+        smd.setMatrixAt(i, mtx);
+      }
+      for (let i = 0; i < 6; i++) {
+        mtx.compose(new THREE.Vector3(-0.3 + rnd() * 0.6, 0.016, rnd() > 0.5 ? 0.33 : -0.33), q.identity(), new THREE.Vector3(0.06, 0.014, 0.05));
+        chips.setMatrixAt(i, mtx);
+      }
+      smd.castShadow = chips.castShadow = false;
+      g.add(smd, chips);
       boards.push({ group: g, baseY, spread });
       return g;
     };
@@ -420,6 +527,10 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     box(0.74, 0.03, 0.24, M.black, bPower, 0, 0.024, 0.16);
     const cell = cyl(0.092, 0.65, M.cell, bPower, 0, 0.13, 0.16, 28);
     cell.rotation.z = Math.PI / 2;
+    const wrap = cyl(0.094, 0.16, M.label, bPower, -0.08, 0.13, 0.16, 28); // этикетка на банке
+    wrap.rotation.z = Math.PI / 2;
+    const nub = cyl(0.03, 0.02, M.steel, bPower, 0.355, 0.13, 0.16, 16); // плюсовой вывод
+    nub.rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) {
       const cap = cyl(0.086, 0.02, M.steel, bPower, s * 0.335, 0.13, 0.16, 24);
       cap.rotation.z = Math.PI / 2;
@@ -439,6 +550,8 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     box(0.06, 0.02, 0.06, M.black, bCpu, -0.14, 0.068, 0.08);
     header(bCpu, -0.26, 0.0, 0.5, false);
     header(bCpu, -0.02, 0.0, 0.5, false);
+    box(0.07, 0.03, 0.05, M.steel, bCpu, -0.14, 0.07, 0.3); // разъём USB
+    for (const x of [-0.2, -0.08]) { box(0.035, 0.02, 0.03, M.black, bCpu, x, 0.068, 0.22); cyl(0.009, 0.012, M.black, bCpu, x, 0.084, 0.22, 8); } // кнопки BOOT и EN
     anchor('esp32', bCpu, -0.14, 0.1, -0.12);
     box(0.24, 0.014, 0.3, M.pcbBlue, bCpu, 0.2, 0.03, 0.06);
     box(0.15, 0.022, 0.16, M.steel, bCpu, 0.2, 0.048, 0.1);
@@ -450,9 +563,12 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     box(0.17, 0.014, 0.17, M.black, bRadio, 0.2, 0.03, 0.18);
     box(0.12, 0.024, 0.12, M.steel, bRadio, 0.2, 0.049, 0.18);
     anchor('lora', bRadio, 0.2, 0.07, 0.18);
+    const xtal = cyl(0.012, 0.05, M.steel, bRadio, 0.26, 0.035, 0.06, 10); // кварц
+    xtal.rotation.z = Math.PI / 2;
     box(0.25, 0.014, 0.36, M.pcbBlue, bRadio, -0.2, 0.03, -0.1);
     box(0.12, 0.026, 0.16, M.steel, bRadio, -0.2, 0.05, -0.14);
     header(bRadio, -0.2, 0.1, 0.2, true);
+    cyl(0.035, 0.012, M.steel, bRadio, -0.27, 0.042, -0.02, 20); // батарейка часов GPS (тёплый старт)
 
     // жгуты между платами
     const wire = (color: string, pts: [number, number, number][]) => {
@@ -527,6 +643,29 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     );
     canopy.castShadow = true;
     chute.add(canopy);
+    // силовые ленты по швам клиньев, кромка купола и обвязка полюсного отверстия (растягиваются вместе с куполом)
+    {
+      const pts: number[] = [];
+      for (let i = 0; i < GORES; i++) {
+        const phi = (i / GORES) * Math.PI * 2;
+        for (let k = 0; k < 16; k++) {
+          for (const th of [0.13 + ((Math.PI / 2 - 0.13) * k) / 16, 0.13 + ((Math.PI / 2 - 0.13) * (k + 1)) / 16]) {
+            const r = 1.303;
+            pts.push(-r * Math.cos(phi) * Math.sin(th), r * Math.cos(th), r * Math.sin(phi) * Math.sin(th));
+          }
+        }
+      }
+      const tg = new THREE.BufferGeometry();
+      tg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      canopy.add(new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: '#8a3a12', transparent: true, opacity: 0.85 })));
+      const hem = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.016, 6, 64), M.orange);
+      hem.rotation.x = Math.PI / 2;
+      canopy.add(hem);
+      const vent = new THREE.Mesh(new THREE.TorusGeometry(1.3 * Math.sin(0.13), 0.014, 6, 24), M.cord);
+      vent.rotation.x = Math.PI / 2;
+      vent.position.y = 1.3 * Math.cos(0.13);
+      canopy.add(vent);
+    }
     const shrouds = Array.from({ length: GORES }, () => cord(train, 0.007));
     anchor('parachute', chute, 0.95, 0.65, 0);
     const upperLine = cord(train, 0.012);
@@ -542,8 +681,29 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       const k = THREE.MathUtils.smoothstep(y, -0.95, -0.45);
       profile.push(new THREE.Vector2(Math.max(0.001, lerp(Math.min(cone, 0.9), sphere, k)), y));
     }
+    // латекс: неравномерная толщина плёнки — лёгкие пятна и продольные разводы от формы
+    const latexTex = makeCanvasTexture(256, (c, sz) => {
+      c.fillStyle = '#f7f3e9';
+      c.fillRect(0, 0, sz, sz);
+      for (let i = 0; i < 160; i++) {
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+        const x = rnd() * sz;
+        const y = rnd() * sz;
+        const rr = 6 + rnd() * 26;
+        g.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(214,204,182,0.22)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.save(); c.translate(x, y); c.scale(rr, rr * 2.4); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 6.3); c.fill(); c.restore();
+      }
+      for (let i = 0; i < 40; i++) {
+        c.fillStyle = `rgba(200,190,168,${0.04 + rnd() * 0.06})`;
+        c.fillRect(rnd() * sz, 0, 1 + rnd() * 2, sz);
+      }
+    });
+    latexTex.wrapS = THREE.RepeatWrapping;
+    latexTex.repeat.set(3, 1);
+    textures.push(latexTex);
     const latex = new THREE.MeshPhysicalMaterial({
-      color: '#f5f1e6', roughness: 0.32, metalness: 0, transparent: true, opacity: 0.94,
+      map: latexTex, color: '#ffffff', roughness: 0.32, metalness: 0, transparent: true, opacity: 0.94,
       clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide,
     });
     const envelope = new THREE.Mesh(new THREE.LatheGeometry(profile, 72), latex);
@@ -554,6 +714,16 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     neckTie.position.y = -1.3;
     balloon.add(neckTie);
     anchor('balloon', balloon, 0.78, 0.55, 0);
+    // горловина под оболочкой: трубка, намотка изоленты, узел и вертлюг, к которому идёт фал парашюта
+    const neck = new THREE.Group();
+    train.add(neck);
+    cyl(0.055, 0.34, new THREE.MeshStandardMaterial({ color: '#efe9da', roughness: 0.5 }), neck, 0, -0.17, 0, 16);
+    for (const y of [-0.08, -0.2]) cyl(0.062, 0.05, M.tape, neck, 0, y, 0, 16);
+    cyl(0.064, 0.02, M.orange, neck, 0, -0.29, 0, 16);
+    const swivel = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.01, 8, 16), M.steel);
+    swivel.position.y = -0.4;
+    neck.add(swivel);
+    cyl(0.012, 0.06, M.steel, neck, 0, -0.36, 0, 8);
 
     // обрывки оболочки при разрыве
     const SHARDS = 90;
@@ -687,7 +857,9 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       for (const h of harness) h.mesh.visible = linesOn;
       ring.visible = linesOn;
       const apexY = CHUTE_Y + 1.3 * Math.cos(0.13) * canopy.scale.y;
-      upperLine.set(0, apexY, 0, 0, BALLOON_BASE_Y, 0);
+      neck.visible = balloon.visible;
+      neck.position.y = BALLOON_BASE_Y + 0.02 * r;
+      upperLine.set(0, apexY, 0, 0, BALLOON_BASE_Y - 0.43, 0);
 
       // разнесённый вид: панели расходятся по нормалям, платы — по вертикали
       explode += ((vr.view === 'exploded' ? 1 : 0) - explode) * Math.min(1, dt * 3.5);
@@ -708,6 +880,11 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       ground.position.y = GROUND_Y - Math.min(agl, 150) * 0.5;
       groundMat.opacity = clamp01(1 - agl / 150);
       ground.visible = groundMat.opacity > 0.01;
+      station.position.y = ground.position.y;
+      station.visible = ground.visible;
+      tarp.position.y = ground.position.y + 0.012;
+      tarp.visible = ground.visible;
+      M_TARP.opacity = groundMat.opacity;
 
       // частицы воздуха движутся навстречу
       const mp = moteGeo.attributes.position as THREE.BufferAttribute;

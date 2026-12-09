@@ -111,13 +111,20 @@ svg { flex: 0 0 auto; }
 }
 .earth { /* край Земли со свечением атмосферы; --earth-shift задаёт параллакс при прокрутке */
   left: 50%; top: calc(100% - 96px); width: 260vw; height: 260vw; min-width: 2400px; min-height: 2400px; transform: translate(-50%, var(--earth-shift, 0px)); border-radius: 50%;
-  background: radial-gradient(closest-side, #061630 0, var(--earth) 96%, #123a6e 99.2%, #5fa8ff 100%);
-  box-shadow: 0 0 0 1px rgba(160, 205, 255, 0.55), 0 -4px 26px rgba(95, 168, 255, 0.55), 0 -18px 90px rgba(95, 168, 255, 0.28), 0 -40px 220px rgba(95, 168, 255, 0.14);
+  /* запасной вид без WebGL: градиент в цветах планеты вкладки */
+  background: radial-gradient(closest-side, var(--pl-core, #061630) 0, var(--pl-core, #061630) 90%, var(--pl-edge, #123a6e) 99.2%, rgb(var(--pl-glow, 95, 168, 255)) 100%);
+  box-shadow: 0 0 0 1px rgba(var(--pl-glow, 95, 168, 255), 0.55), 0 -4px 26px rgba(var(--pl-glow, 95, 168, 255), 0.5), 0 -18px 90px rgba(var(--pl-glow, 95, 168, 255), 0.25);
+  transition: background 0.4s, box-shadow 0.4s;
 }
+/* процедурная планета (PlanetCanvas): когда холст нарисован, градиент круга не нужен */
+.planet-canvas { position: absolute; left: calc(50% - 50vw); opacity: 0; transition: opacity 0.5s ease; }
+.planet-canvas.is-on { opacity: 1; }
+.earth:has(.planet-canvas.is-on) { background: none; box-shadow: none; }
+.earth:has(.planet-canvas.is-on)::after { display: none; }
 
 .earth::after { /* свечение мягко «дышит» */
   content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0.2; animation: breathe 7s ease-in-out infinite;
-  box-shadow: 0 -6px 40px rgba(120, 185, 255, 0.9), 0 -24px 120px rgba(95, 168, 255, 0.5);
+  box-shadow: 0 -6px 40px rgba(var(--pl-glow, 95, 168, 255), 0.9), 0 -24px 120px rgba(var(--pl-glow, 95, 168, 255), 0.5);
 }
 .shooting-star { /* падающая звезда: пролетает раз в 13 секунд */
   top: 14%; left: 62%; width: 140px; height: 1.5px; border-radius: 1px; opacity: 0;
@@ -1091,6 +1098,14 @@ mark { background: none; color: var(--accent); }
 /* ——— подвал ——— */
 .foot-links a, .foot-links button { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
 .foot-links a:hover, .foot-links button:hover { text-decoration: underline; }
+
+/* подвал стоит на планете: затемнение снизу, чтобы текст читался на ярких облаках и полосах */
+.site-footer::before {
+  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -140px; bottom: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 7, 13, 0.88), rgba(5, 7, 13, 0.62) 55%, rgba(5, 7, 13, 0));
+}
+.planet-note { font-size: var(--fs-1); line-height: 1.5; color: rgba(225, 232, 245, 0.78); max-width: 60ch; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.planet-note b { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
 
 /* ——— Полёт: хронология, оборудование, научная сводка, экспорт ——— */
 .flight > .p-insights { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: var(--s-7); }

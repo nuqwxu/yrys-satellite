@@ -5,6 +5,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AboutPage } from './components/AboutPage';
+import { PLANETS, TAB_PLANET } from './content/planets';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Logo } from './components/Logo';
 import { SpaceBackdrop } from './components/SpaceBackdrop';
@@ -212,6 +213,8 @@ export function App() {
           <div className="foot-about">
             <Logo />
             <p>{t('foot.what')}</p>
+            {/* под подвалом видна планета вкладки — объясняем, почему именно она */}
+            <p className="planet-note"><b>{PLANETS[TAB_PLANET[tab]][lang].name}</b> · {PLANETS[TAB_PLANET[tab]][lang].why}</p>
           </div>
           <nav className="foot-links" aria-label={t('foot.nav')}>
             <a href="#models">{t('foot.models')}</a>
