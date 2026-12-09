@@ -150,13 +150,9 @@ svg { flex: 0 0 auto; }
 }
 .app.is-scrolled { --nav-h: 44px; }
 .app.is-scrolled .nav { background: rgba(5, 7, 13, 0.96); }
-.logo-mark { transition: transform 0.25s ease; }
-.app.is-scrolled .logo-mark { transform: scale(0.82); }
 .brand { color: var(--text); border-radius: var(--r-sm); }
 .brand:hover { text-decoration: none; }
 .logo { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
-.logo-mark { color: #fff; }
-.logo-cube { fill: var(--accent); }
 .logo-word { display: flex; align-items: baseline; gap: var(--s-2); }
 .logo-word b { font-size: var(--fs-3); font-weight: 700; letter-spacing: 0.08em; }
 .logo-word span { font-size: var(--fs-2); color: var(--text-2); }
@@ -562,7 +558,6 @@ table.archive tr.sel td { background: var(--brand-soft); }
   .nav-clock { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
   .nav-clock b { font: 600 var(--fs-2) var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .nav-clock span { font-size: var(--fs-1); color: var(--brand-text); }
-  .is-console .logo-word { display: none; }
   .badge.sim { padding: var(--s-1) var(--s-2); }
 
   .hero { padding: var(--s-3) var(--page-x) var(--s-1); gap: 0; }
