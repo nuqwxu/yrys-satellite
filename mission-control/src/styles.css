@@ -3,7 +3,7 @@
  *
  * Цвет:      космос. Фон #05070d со звёздами и краем Земли, панели #0e1220, лавандовый акцент #a78bfa,
  *            голубой #5fa8ff — атмосфера, траектория и графики.
- * Шрифты:    системный для текста, JetBrains Mono для цифр. Шесть размеров: --fs-1 … --fs-6.
+ * Шрифты:    Roboto Condensed (DIN-гротеск в духе SpaceX) для текста, JetBrains Mono для телеметрии. Шесть размеров: --fs-1 … --fs-6.
  * Скругления: 20 px панели, 12 px вложенные блоки, 8 px кнопки и поля.
  * Отступы:   шкала 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
  */
@@ -36,9 +36,9 @@
   --bad-text: #ff6b6b;
 
   --fs-1: 12px;
-  --fs-2: 14px;
-  --fs-3: 16px;
-  --fs-4: 20px;
+  --fs-2: 15px;
+  --fs-3: 17px;
+  --fs-4: 21px;
   --fs-5: 28px;
   --fs-6: 44px;
 
@@ -57,14 +57,15 @@
   --page-x: max(var(--s-5), calc((100vw - 1680px) / 2));
   --nav-h: 56px;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Roboto Condensed — гротеск DIN-типа, ближайший к D-DIN с сайта SpaceX (в самом D-DIN нет кириллицы) */
+  --sans: 'Roboto Condensed', 'Arial Narrow', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text); position: relative; z-index: 0;
-  font: var(--fs-2) / 1.45 var(--sans); letter-spacing: -0.01em;
+  font: var(--fs-2) / 1.5 var(--sans); letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 h1, h2, h3, p, dl, dd, figure { margin: 0; }
@@ -233,7 +234,7 @@ main { padding: var(--s-2) var(--page-x) var(--s-7); }
 .page { display: grid; gap: var(--s-4); animation: fade 0.3s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-5); min-width: 0; }
-.panel h2 { font-size: var(--fs-3); font-weight: 600; letter-spacing: -0.015em; color: var(--text); margin-bottom: var(--s-4); }
+.panel h2 { font-size: var(--fs-3); font-weight: 600; letter-spacing: 0; color: var(--text); margin-bottom: var(--s-4); }
 .panel h2.sub { margin-top: var(--s-6); }
 .panel h3 { font-size: var(--fs-2); color: var(--text-2); font-weight: 500; margin: var(--s-5) 0 var(--s-2); }
 .muted { color: var(--text-3); font-size: var(--fs-1); margin: var(--s-2) 0; }
@@ -444,7 +445,7 @@ textarea { width: 100%; resize: vertical; font: var(--fs-1) / 1.6 var(--mono); l
 /* ——— модели ——— */
 .model-list { display: grid; }
 .model { padding: var(--s-4) 0; border-top: 1px solid var(--line); }
-.model h3 { margin: 0 0 var(--s-1); color: var(--text); font-size: var(--fs-3); font-weight: 600; letter-spacing: -0.015em; display: flex; gap: var(--s-3); align-items: baseline; flex-wrap: wrap; }
+.model h3 { margin: 0 0 var(--s-1); color: var(--text); font-size: var(--fs-3); font-weight: 600; letter-spacing: 0; display: flex; gap: var(--s-3); align-items: baseline; flex-wrap: wrap; }
 .model h3 em { font-style: normal; font-size: var(--fs-1); font-weight: 500; color: var(--warn); }
 .model h3 em.best { color: var(--good); }
 .model-plain { font-size: var(--fs-3); color: var(--text); max-width: 70ch; }
@@ -493,7 +494,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 @media (max-width: 1000px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ——— отчёт ——— */
-.report-head h2 { font-size: var(--fs-5); letter-spacing: -0.03em; margin-bottom: var(--s-4); }
+.report-head h2 { font-size: var(--fs-5); letter-spacing: 0; margin-bottom: var(--s-4); }
 .story { font-size: var(--fs-4); line-height: 1.5; color: var(--text); max-width: 60ch; }
 .report-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
 .report-actions h2 { flex-basis: 100%; margin-bottom: var(--s-2); }
@@ -634,7 +635,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 /* ——— общее для плашек пульта ——— */
 /* экран вкладки до запуска */
 .prelaunch { display: grid; justify-items: start; gap: var(--s-4); padding: var(--s-7) var(--s-6); }
-.prelaunch h2 { font-size: var(--fs-5); letter-spacing: -0.03em; margin: 0; }
+.prelaunch h2 { font-size: var(--fs-5); letter-spacing: 0; margin: 0; }
 .prelaunch p { font-size: var(--fs-3); color: var(--text-2); max-width: 52ch; }
 .prelaunch .alert { margin: 0; }
 /* «Подробнее»: технические цифры и графики убраны под спойлер */
@@ -648,7 +649,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 /* заметка команды на полях */
 .team-note { grid-column: 1 / -1; display: block; font-size: var(--fs-1); line-height: 1.4; color: var(--text-2); padding-left: var(--s-3); border-left: 2px solid var(--accent); margin: 0 0 var(--s-1); max-width: 60ch; }
 /* значение человеческим языком */
-.plain { font-size: var(--fs-4); font-weight: 600; letter-spacing: -0.02em; margin: var(--s-2) 0 var(--s-1); }
+.plain { font-size: var(--fs-4); font-weight: 600; letter-spacing: 0; margin: var(--s-2) 0 var(--s-1); }
 .plain::first-letter { text-transform: uppercase; }
 .plain small { display: block; font: 400 var(--fs-1) var(--mono); letter-spacing: 0; color: var(--text-3); margin-top: 2px; }
 .plain.bad { color: var(--bad-text); }
@@ -689,7 +690,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 /* ——— настройки: главный результат — предложение наверху ——— */
 .forecast { position: sticky; top: calc(var(--nav-h) + var(--s-2)); z-index: 20; background: var(--raised); border-color: var(--line-2); }
 .forecast h2 { font-size: var(--fs-1); font-weight: 500; color: var(--text-3); margin-bottom: var(--s-1); }
-.forecast-say { font-size: var(--fs-5); line-height: 1.3; letter-spacing: -0.02em; font-weight: 600; max-width: 34em; }
+.forecast-say { font-size: var(--fs-5); line-height: 1.3; letter-spacing: 0; font-weight: 600; max-width: 34em; }
 .forecast-say mark { font-family: var(--mono); letter-spacing: -0.04em; white-space: nowrap; }
 .forecast-say.bad { color: var(--bad-text); }
 .forecast-more { font-size: var(--fs-2); color: var(--text-2); margin-top: var(--s-2); }
@@ -700,7 +701,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 .wrap { max-width: 1200px; margin: 0 auto; padding-left: var(--s-5); padding-right: var(--s-5); }
 mark { background: none; color: var(--accent); }
 .rise { animation: rise-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.sec-title { font-size: var(--fs-5); font-weight: 700; letter-spacing: -0.03em; }
+.sec-title { font-size: var(--fs-5); font-weight: 700; letter-spacing: 0; }
 .sec-lead { color: var(--text-2); font-size: var(--fs-3); margin: var(--s-2) 0 var(--s-5); max-width: 60ch; }
 
 /* 1. Первый экран — см. «Айдентика» в конце файла */
@@ -741,14 +742,14 @@ mark { background: none; color: var(--accent); }
 @keyframes burst-pop { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(1.6); } }
 @keyframes chute-open { from { opacity: 0; transform: scale(0.5, 0.3); } to { opacity: 1; transform: none; } }
 .alt-read { position: absolute; left: 54px; bottom: 0; white-space: nowrap; font: 500 var(--fs-2) var(--mono); color: var(--text-2); }
-.alt-read b { font-size: var(--fs-4); font-weight: 600; color: var(--text); letter-spacing: -0.03em; }
+.alt-read b { font-size: var(--fs-4); font-weight: 600; color: var(--text); letter-spacing: 0; }
 .stops { padding-bottom: 18vh; min-width: 0; }
 .ascent-head { padding-top: var(--s-7); }
 .ascent-head p { color: var(--text-3); font-size: var(--fs-2); margin-top: var(--s-2); }
 .stop { min-height: 82vh; display: flex; flex-direction: column; justify-content: center; max-width: 34em; }
 .stop-alt { font: 500 var(--fs-3) var(--mono); color: var(--text-2); }
-.stop-alt b { font-size: var(--fs-6); font-weight: 600; color: var(--accent); letter-spacing: -0.04em; }
-.stop h3 { font-size: var(--fs-5); font-weight: 700; letter-spacing: -0.03em; margin: var(--s-2) 0 var(--s-3); }
+.stop-alt b { font-size: var(--fs-6); font-weight: 600; color: var(--accent); letter-spacing: 0; }
+.stop h3 { font-size: var(--fs-5); font-weight: 700; letter-spacing: 0; margin: var(--s-2) 0 var(--s-3); }
 .stop p:last-child { font-size: var(--fs-4); line-height: 1.45; color: var(--text-2); }
 /* «уменьшение движения»: шкала стоит на месте, остановки идут обычным списком */
 .about-ascent.is-still { --air: 0.5; }
@@ -857,7 +858,7 @@ mark { background: none; color: var(--accent); }
 :is(.systems, .settings, .models, .report, .live) > .panel:not(.prelaunch), .flight > :is(.p-tiles, .p-charts) {
   background: none; border: 0; border-radius: 0; padding: 0;
 }
-:is(.systems, .settings, .models, .live) > .panel > h2:first-child, .p-charts > h2 { font-size: var(--fs-4); letter-spacing: -0.025em; margin-bottom: var(--s-5); }
+:is(.systems, .settings, .models, .live) > .panel > h2:first-child, .p-charts > h2 { font-size: var(--fs-4); letter-spacing: 0; margin-bottom: var(--s-5); }
 .panel h2.sub { margin-top: var(--s-7); }
 
 /* Полёт: телеметрия — открытая сетка, графики — под линией */
@@ -868,7 +869,7 @@ mark { background: none; color: var(--accent); }
 
 /* до запуска: крупно, по центру, без рамки */
 .prelaunch { background: none; border: 0; justify-items: center; text-align: center; padding: 12vh var(--s-4) 4vh; gap: var(--s-5); }
-.prelaunch h2 { font-size: var(--fs-6); letter-spacing: -0.035em; }
+.prelaunch h2 { font-size: var(--fs-6); letter-spacing: 0; }
 
 /* Системы: три колонки через вертикальные линии; «Сломайте спутник» — пунктирная «опасная зона» */
 .systems { gap: var(--s-7) 0 !important; }
@@ -879,7 +880,7 @@ mark { background: none; color: var(--accent); }
 .systems .events { max-height: none; }
 
 /* Настройки: вопросы крупно, поля свободно */
-.settings > .panel:not(.forecast) > h2 { font-size: var(--fs-5) !important; letter-spacing: -0.03em; }
+.settings > .panel:not(.forecast) > h2 { font-size: var(--fs-5) !important; letter-spacing: 0; }
 .settings .field { padding: var(--s-3) 0; }
 .forecast { padding: var(--s-5) var(--s-6); }
 
@@ -891,8 +892,8 @@ mark { background: none; color: var(--accent); }
 /* Отчёт: дата и заголовок, рассказ, профиль полёта с крупными цифрами, чек-лист, таблицы в три колонки */
 .report > .panel > h2 { font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: var(--s-3); }
 .rubric { font: 500 var(--fs-1) var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--s-4); }
-.report .report-head h2 { font-size: clamp(44px, 6vw, 80px); line-height: 1; text-transform: none; letter-spacing: -0.045em; color: var(--text); margin-bottom: var(--s-6); }
-.report .story { font-size: var(--fs-5); line-height: 1.4; letter-spacing: -0.015em; max-width: 34em; }
+.report .report-head h2 { font-size: clamp(44px, 6vw, 80px); line-height: 1; text-transform: none; letter-spacing: 0; color: var(--text); margin-bottom: var(--s-6); }
+.report .story { font-size: var(--fs-5); line-height: 1.4; letter-spacing: 0; max-width: 34em; }
 .profile { position: relative; margin: 0 0 var(--s-6); }
 .profile svg { display: block; width: 100%; height: clamp(180px, 26vw, 340px); overflow: visible; }
 .profile-line { fill: none; stroke: var(--sky); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
@@ -903,7 +904,7 @@ mark { background: none; color: var(--accent); }
 .profile-tag { position: absolute; font: 500 var(--fs-1) var(--mono); color: var(--text-3); white-space: nowrap; }
 .profile-tag.ref { left: 0; transform: translateY(-120%); }
 .profile-tag.peak { transform: translate(14px, -50%); color: var(--text); }
-.profile-tag.peak b { font-size: var(--fs-4); font-weight: 600; letter-spacing: -0.03em; }
+.profile-tag.peak b { font-size: var(--fs-4); font-weight: 600; letter-spacing: 0; }
 .profile figcaption { display: flex; justify-content: space-between; margin-top: var(--s-2); font: 500 var(--fs-1) var(--mono); color: var(--text-3); }
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin: 0; }
 .facts dd { margin: 0; font: 600 clamp(36px, 5vw, 64px) / 1 var(--mono); letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
@@ -914,7 +915,7 @@ mark { background: none; color: var(--accent); }
 /* без рамок: сцена, карта и плашка запуска на «Полёте», прогноз в настройках, «Сломайте спутник» */
 .flight > .panel, .settings > .forecast, .breakit { background: none; border: 0; border-radius: 0; padding: 0; margin-right: 0; }
 .flight > :is(.p-scene, .p-map, .p-brief) > h2 { color: var(--text-3); font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
-.p-brief > h2 + .lead { font-size: var(--fs-4); color: var(--text); letter-spacing: -0.02em; }
+.p-brief > h2 + .lead { font-size: var(--fs-4); color: var(--text); letter-spacing: 0; }
 .p-brief.attn { animation: none; }
 .p-brief.attn .btn.primary { animation: attn-btn 1.6s ease-out; }
 @keyframes attn-btn { 0%, 30% { outline: 3px solid #fff; outline-offset: 4px; } 100% { outline: 3px solid transparent; outline-offset: 10px; } }
@@ -1026,9 +1027,9 @@ mark { background: none; color: var(--accent); }
 .p-tiles > h2, .flight > :is(.p-scene, .p-map, .p-brief) > h2, .report > .panel > h2 { letter-spacing: var(--track); font-weight: 600; }
 
 /* ——— О проекте ——— */
-.sec-title { font-size: var(--fs-title); line-height: 1.04; letter-spacing: -0.04em; font-weight: 700; text-wrap: balance; }
+.sec-title { font-size: var(--fs-title); line-height: 1.04; letter-spacing: 0; font-weight: 700; text-wrap: balance; }
 .sec-lead { font-size: 18px; line-height: 1.5; margin: var(--s-4) 0 var(--s-7); max-width: 46ch; }
-.statement { font-size: var(--fs-statement); line-height: 1.16; letter-spacing: -0.03em; font-weight: 600; max-width: 21em; text-wrap: balance; }
+.statement { font-size: var(--fs-statement); line-height: 1.16; letter-spacing: 0; font-weight: 600; max-width: 21em; text-wrap: balance; }
 .page.about [data-rv='0'] { translate: 0 32px; }
 .page.about [data-rv='1'] { transition-duration: 0.9s; }
 
@@ -1046,7 +1047,7 @@ mark { background: none; color: var(--accent); }
 }
 .hero-copy { position: relative; z-index: 1; width: 100%; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
-.display { font-size: var(--fs-display); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; max-width: 11.5em; text-wrap: balance; }
+.display { font-size: var(--fs-display); line-height: 1.04; letter-spacing: 0; font-weight: 700; max-width: 11.5em; text-wrap: balance; }
 .hero-note { color: var(--text-2); font-size: 17px; line-height: 1.5; margin: var(--s-5) 0 var(--s-6); max-width: 44ch; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 .scroll-cue {
@@ -1061,7 +1062,7 @@ mark { background: none; color: var(--accent); }
 .about-stats { padding-top: 16vh; padding-bottom: 6vh; }
 .about-stats dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin: 0; }
 .about-stats dl > div { border-top: 1px solid var(--line-2); padding-top: var(--s-5); }
-.about-stats dd { margin: 0; font: 600 clamp(44px, 5.4vw, 80px) / 1 var(--sans); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.about-stats dd { margin: 0; font: 600 clamp(44px, 5.4vw, 80px) / 1 var(--sans); letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .about-stats dd small { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: var(--s-2); }
 .about-stats dt { margin-top: var(--s-3); font-size: var(--fs-1); font-weight: 600; letter-spacing: var(--track); text-transform: uppercase; color: var(--text-3); }
 .stats-note { margin-top: var(--s-6); font-size: var(--fs-1); color: var(--text-3); }
@@ -1071,7 +1072,7 @@ mark { background: none; color: var(--accent); }
 
 /* 4. Подъём: крупные цифры высоты */
 .ascent-head { padding-top: 14vh; }
-.stop-alt b { font-size: clamp(48px, 6vw, 88px); font-family: var(--sans); font-weight: 700; letter-spacing: -0.05em; }
+.stop-alt b { font-size: clamp(48px, 6vw, 88px); font-family: var(--sans); font-weight: 700; letter-spacing: 0; }
 .stop h3 { font-size: clamp(24px, 2.4vw, 32px); }
 
 /* 5. Что внутри; фото проекта (когда появятся в src/content/photos.ts) */
@@ -1121,7 +1122,7 @@ mark { background: none; color: var(--accent); }
 .hw-bad i { background: var(--bad); }
 .hw-bad .hw-state { color: var(--bad-text); }
 .sci { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-5); margin: 0; }
-.sci dd { margin: 0; font: 600 var(--fs-5) / 1.1 var(--sans); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sci dd { margin: 0; font: 600 var(--fs-5) / 1.1 var(--sans); letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sci dd small { font-size: var(--fs-2); font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: var(--s-1); }
 .sci dt { margin-top: var(--s-1); font-size: var(--fs-1); color: var(--text-2); line-height: 1.4; }
 .p-insights .btn-row { margin: 0 0 var(--s-3); }
@@ -1150,7 +1151,6 @@ mark { background: none; color: var(--accent); }
   .about-hero { padding-top: calc(var(--nav-h) + 34svh); padding-bottom: calc(var(--bnav-h) + 56px); }
   .hero-art { height: 34svh; }
   .about-hero .hero-cta .btn:not(.primary) { display: none; } /* на телефоне на первом экране — одно действие */
-  .display { font-size: clamp(30px, 8.6vw, 44px); letter-spacing: -0.03em; }
   .hero-note { font-size: var(--fs-3); margin: var(--s-4) 0 var(--s-5); }
   .hero-cta .btn { flex: 1 1 auto; }
   .scroll-cue { display: none; }
@@ -1160,6 +1160,21 @@ mark { background: none; color: var(--accent); }
   .sec-lead { font-size: var(--fs-3); }
   .about-landing { min-height: 70svh; }
   .tabs button { letter-spacing: 0.06em; }
+}
+
+/* ——— шрифт в духе SpaceX: заголовки капителью, плотный DIN-гротеск ——— */
+.display { text-transform: uppercase; font-size: clamp(42px, 5vw, 76px); line-height: 0.98; letter-spacing: 0.005em; font-weight: 700; max-width: 12em; }
+.hero-note { max-width: 52ch; }
+.sec-title, .stop h3, .prelaunch h2, .report .report-head h2,
+:is(.systems, .settings, .models, .live) > .panel > h2:first-child, .p-charts > h2, .settings > .panel:not(.forecast) > h2 {
+  text-transform: uppercase; font-weight: 700; letter-spacing: 0.01em;
+}
+.statement { font-weight: 500; line-height: 1.2; letter-spacing: 0; }
+.about-stats dd, .sci dd, .stop-alt b { font-weight: 700; letter-spacing: 0; }
+.logo-word b { letter-spacing: 0.16em; }
+.hero-note, .sec-lead { letter-spacing: 0.01em; }
+@media (max-width: 760px) {
+  .display { font-size: clamp(34px, 10vw, 48px); }
 }
 
 /* появление блоков пульта при прокрутке (src/hooks/useScrollReveal.ts); translate/scale не мешают собственным transform блоков */

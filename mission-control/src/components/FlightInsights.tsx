@@ -55,7 +55,12 @@ export function FlightInsights({ sim }: { sim: Sim }) {
   const off = !battery.alive;
   const hw: { name: string; role: Key; tone: Tone; note: Key }[] = [
     { name: 'ESP32', role: 'fi.hw.cpu', ...(off ? bad('fi.hw.noPower') : ok()) },
-    { name: 'BME280', role: 'fi.hw.out', ...(off ? bad('fi.hw.noPower') : faults.bme ? bad('fi.hw.fault') : flags & (FLAG.TEMP_OUT_OF_RANGE | FLAG.PRESS_OUT_OF_RANGE) ? warn('fi.hw.range') : ok()) },
+    // в стратосфере BME280 исправен, но работает за пределами паспорта (давление < 300 гПа, температура < −40 °C):
+    // это не поломка, поэтому статус «в норме», а пониженная точность — пометкой под названием
+    {
+      name: 'BME280', role: flags & (FLAG.TEMP_OUT_OF_RANGE | FLAG.PRESS_OUT_OF_RANGE) ? 'fi.hw.outLow' : 'fi.hw.out',
+      ...(off ? bad('fi.hw.noPower') : faults.bme ? bad('fi.hw.fault') : ok()),
+    },
     { name: 'DS18B20', role: 'fi.hw.in', ...(off ? bad('fi.hw.noPower') : faults.ds ? bad('fi.hw.fault') : ok()) },
     { name: 'GPS NEO-6M', role: 'fi.hw.gps', ...(off ? bad('fi.hw.noPower') : faults.gps ? bad('fi.hw.fault') : ok()) },
     { name: 'LoRa SX1278', role: 'fi.hw.radio', ...(off ? bad('fi.hw.noPower') : faults.radio ? bad('fi.hw.fault') : !link.inSight ? warn('fi.hw.horizon') : link.per >= 0.5 ? warn('fi.hw.weak') : ok()) },
