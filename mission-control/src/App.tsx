@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
-  Activity, ClipboardCheck, Ellipsis, Info, Pause, Play, Radar, RotateCcw, Sigma, SkipForward, SlidersHorizontal, Usb, X,
+  Activity, ClipboardCheck, Ellipsis, History, Info, Pause, Play, Radar, RotateCcw, Sigma, SkipForward, SlidersHorizontal, Usb, X,
   type LucideIcon,
 } from 'lucide-react';
 import { AboutPage } from './components/AboutPage';
@@ -18,16 +18,17 @@ const SystemsPage = lazy(() => import('./components/SystemsPage').then((m) => ({
 const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const ModelsPage = lazy(() => import('./components/ModelsPage').then((m) => ({ default: m.ModelsPage })));
 const ReportPage = lazy(() => import('./components/ReportPage').then((m) => ({ default: m.ReportPage })));
+const HistoryPage = lazy(() => import('./components/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 const LivePage = lazy(() => import('./components/LivePage').then((m) => ({ default: m.LivePage })));
 
-const TABS = ['about', 'flight', 'systems', 'settings', 'models', 'report', 'live'] as const;
+const TABS = ['about', 'flight', 'systems', 'settings', 'models', 'report', 'history', 'live'] as const;
 type Tab = (typeof TABS)[number];
 const TAB_ICON: Record<Tab, LucideIcon> = {
-  about: Info, flight: Radar, systems: Activity, settings: SlidersHorizontal, models: Sigma, report: ClipboardCheck, live: Usb,
+  about: Info, flight: Radar, systems: Activity, settings: SlidersHorizontal, models: Sigma, report: ClipboardCheck, history: History, live: Usb,
 };
 /** В нижней панели телефона помещаются четыре вкладки, остальные — под кнопкой «Ещё». */
 const MOBILE_MAIN: Tab[] = ['about', 'flight', 'systems', 'report'];
-const MOBILE_MORE: Tab[] = ['settings', 'models', 'live'];
+const MOBILE_MORE: Tab[] = ['history', 'settings', 'models', 'live'];
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
 
 function tabFromHash(): Tab {
@@ -183,6 +184,7 @@ export function App() {
               {tab === 'settings' && <SettingsPage sim={sim} />}
               {tab === 'models' && <ModelsPage />}
               {tab === 'report' && <ReportPage sim={sim} />}
+              {tab === 'history' && <HistoryPage sim={sim} />}
               {tab === 'live' && <LivePage />}
             </Suspense>
           </ErrorBoundary>

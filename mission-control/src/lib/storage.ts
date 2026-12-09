@@ -7,10 +7,12 @@ export function readStored(key: string): string | null {
   }
 }
 
-export function writeStored(key: string, value: string): void {
+/** false — хранилище недоступно или переполнено, значение не сохранилось. */
+export function writeStored(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    /* хранилище недоступно — настройка просто не сохранится */
+    return false;
   }
 }

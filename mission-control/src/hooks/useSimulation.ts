@@ -3,6 +3,7 @@ import { DEFAULT_CONFIG, type MissionConfig } from '../sim/config';
 import { SimEngine, type FaultId } from '../sim/engine';
 import { predictFlight } from '../sim/flight';
 import { readStored, writeStored } from '../lib/storage';
+import { addFlight, ARCHIVE_KEY, parseArchive, persistArchive, snapshotFlight, type ArchivedFlight } from '../sim/archive';
 
 const STORAGE_KEY = 'yrys.config.v1';
 export const SPEEDS = [1, 10, 60, 120, 300] as const;
@@ -29,6 +30,23 @@ export function useSimulation() {
   speedRef.current = speed;
 
   const prediction = useMemo(() => predictFlight(cfg), [cfg]);
+
+  // архив полётов: каждый долетевший до земли полёт сохраняется в браузере один раз
+  const [archive, setArchive] = useState<ArchivedFlight[]>(() => parseArchive(readStored(ARCHIVE_KEY)));
+  const archivedRef = useRef<SimEngine | null>(null);
+  const saveArchive = useCallback((next: ArchivedFlight[]) => {
+    setArchive(persistArchive(next, (v) => writeStored(ARCHIVE_KEY, v)));
+  }, []);
+  const archiveRef = useRef(archive);
+  archiveRef.current = archive;
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!e.finished || archivedRef.current === e) return;
+    archivedRef.current = e;
+    saveArchive(addFlight(archiveRef.current, snapshotFlight(e)));
+  }, [version, saveArchive]);
+  const removeFlight = useCallback((id: string) => saveArchive(archiveRef.current.filter((f) => f.id !== id)), [saveArchive]);
+  const clearArchive = useCallback(() => saveArchive([]), [saveArchive]);
 
   useEffect(() => {
     if (!running) return;
@@ -106,6 +124,7 @@ export function useSimulation() {
   return {
     engine: engineRef.current, engineRef, cfg, prediction, running, speed, version,
     start, pause, reset, finish, setSpeed, updateConfig, setFault,
+    archive, removeFlight, clearArchive,
   };
 }
 

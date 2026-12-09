@@ -472,6 +472,26 @@ td.num { padding-right: 0; }
 .bad-text { color: var(--bad-text); white-space: nowrap; }
 td.ok-text, td.bad-text { padding-left: var(--s-4); }
 
+/* ——— история измерений ——— */
+.hist-tools { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; margin: var(--s-4) 0; }
+.field-inline { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-2); color: var(--text-2); }
+.field-inline select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: var(--s-1) var(--s-2); min-height: 32px; font: inherit; max-width: 260px; }
+.table-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--s-2)); padding: 0 var(--s-2); }
+table.meas, table.archive { font-size: var(--fs-1); }
+table.meas th, table.archive th { white-space: nowrap; }
+table.meas td, table.archive td { white-space: nowrap; padding-top: 6px; padding-bottom: 6px; }
+table.meas td.num, table.archive td.num { padding-right: var(--s-3); }
+table.meas td.ok-text, table.meas td.bad-text { padding-left: 0; }
+table.archive tr.sel td { background: var(--brand-soft); }
+.row-actions { display: flex; gap: 2px; justify-content: flex-end; }
+.row-actions .btn { min-height: 28px; padding: 2px var(--s-2); font-size: var(--fs-1); }
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); margin: var(--s-3) 0; }
+.pager .muted { margin: 0 auto 0 0; }
+.hist-empty { min-height: 120px; }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5); }
+.compare-grid .chart + .chart { margin-top: 0; }
+@media (max-width: 1000px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
+
 /* ——— отчёт ——— */
 .report-head h2 { font-size: var(--fs-5); letter-spacing: -0.03em; margin-bottom: var(--s-4); }
 .story { font-size: var(--fs-4); line-height: 1.5; color: var(--text); max-width: 60ch; }

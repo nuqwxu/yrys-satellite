@@ -7,6 +7,8 @@ import { fsplDb, linkBudget, loraAirtimeS, noiseFloorDbm, radioHorizonKm } from 
 import { SimEngine } from '../src/sim/engine';
 import { buildReport, framesToCsv, sdLogToCsv, SD_CSV_HEADER } from '../src/sim/report';
 import { checksum, encodeFrame, parseLine } from '../src/telemetry/protocol';
+import { decodeRow, encodeRow, engineDataset, filterRows, MEAS_CSV_HEADER, rowFromLog, rowsToCsv } from '../src/sim/dataset';
+import { addFlight, ARCHIVE_MAX, ARCHIVE_STEP_S, flightDataset, parseArchive, persistArchive, snapshotFlight, type ArchivedFlight } from '../src/sim/archive';
 
 describe('атмосфера ISA', () => {
   it('совпадает с табличными значениями стандарта', () => {
@@ -209,5 +211,65 @@ describe('неисправности', () => {
     expect(e.finished).toBe(true);
     expect(r.objectives.find((o) => o.id === 'power')!.passed).toBe(false);
     expect(r.sdCoverage).toBeLessThan(95);
+  });
+});
+
+describe('история измерений и научный экспорт', () => {
+  const e = new SimEngine(DEFAULT_CONFIG);
+  e.launch();
+  e.runToEnd();
+  const rows = e.log.map(rowFromLog);
+
+  it('JSON-набор: все секунды, у каждого столбца единица и датчик', () => {
+    const ds = engineDataset(e, new Date('2026-12-09T10:00:00Z'));
+    expect(ds.data_source).toBe('SIMULATION');
+    expect(ds.measurements.length).toBe(e.log.length);
+    for (const r of ds.measurements) expect(r.length).toBe(ds.columns.length);
+    for (const c of ds.columns) { expect(c.unit).toBeDefined(); expect(c.sensor).toBeTruthy(); }
+    expect(ds.summary.maxAltitude).toBe(buildReport(e).maxAltitude);
+    expect(ds.radio_packets?.rows.length).toBe(e.received.length);
+    expect(() => JSON.parse(JSON.stringify(ds))).not.toThrow();
+  });
+
+  it('строка переживает упаковку в архив', () => {
+    const r = rows[Math.floor(rows.length / 2)];
+    const back = decodeRow(encodeRow(r));
+    expect(back.phase).toBe(r.phase);
+    expect(back.saved).toBe(r.saved);
+    expect(back.alt).toBeCloseTo(r.alt ?? NaN, 0);
+    expect(back.tExt).toBeCloseTo(r.tExt ?? NaN, 2);
+  });
+
+  it('CSV истории: заголовок и строки одной ширины', () => {
+    const lines = rowsToCsv(rows.slice(0, 50)).trim().split('\r\n');
+    expect(lines[0]).toBe(MEAS_CSV_HEADER);
+    const width = lines[0].split(',').length;
+    for (const l of lines) expect(l.split(',').length).toBe(width);
+    expect(lines[1].startsWith('SIMULATION,')).toBe(true);
+  });
+
+  it('фильтр по фазе и шагу', () => {
+    const asc = filterRows(rows, { phase: 'ascent', everyS: 60 });
+    expect(asc.every((r) => r.phase === 'ascent')).toBe(true);
+    for (const r of asc) expect(r.t % 60).toBe(0);
+  });
+
+  it('архив: снимок раз в 10 с, разбор, предел и переполнение хранилища', () => {
+    const f = snapshotFlight(e, new Date('2026-12-09T10:00:00Z'));
+    expect(f.rows.length).toBeGreaterThan(e.log.length / ARCHIVE_STEP_S - 2);
+    expect(f.rows.length).toBeLessThan(e.log.length / ARCHIVE_STEP_S + 3);
+    expect(JSON.stringify(f).length).toBeLessThan(200_000);
+    expect(parseArchive(JSON.stringify([f, { junk: 1 }]))).toHaveLength(1);
+    expect(parseArchive('not json')).toEqual([]);
+    expect(flightDataset(f).flight.sample_interval_s).toBe(ARCHIVE_STEP_S);
+
+    let list: ArchivedFlight[] = [];
+    for (let i = 0; i < ARCHIVE_MAX + 5; i++) list = addFlight(list, { ...f, id: `f${i}` });
+    expect(list).toHaveLength(ARCHIVE_MAX);
+    expect(list[0].id).toBe(`f${ARCHIVE_MAX + 4}`);
+
+    const limit = JSON.stringify(list.slice(0, 3)).length;
+    const kept = persistArchive(list, (v) => v.length <= limit);
+    expect(kept.map((x) => x.id)).toEqual(list.slice(0, 3).map((x) => x.id));
   });
 });

@@ -78,3 +78,49 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
     </figure>
   );
 });
+
+export interface CompareLine {
+  name: string;
+  data: { x: number; y: number | null }[];
+}
+
+/** Сравнение полётов: у каждого полёта свой ряд точек, общая числовая ось X. */
+export const CompareChart = memo(function CompareChart({ title, xLabel, lines, xDigits = 0, yDigits = 1, height = 240 }: {
+  title: string; xLabel: string; lines: CompareLine[]; xDigits?: number; yDigits?: number; height?: number;
+}) {
+  const { t, lang } = useT();
+  const empty = lines.every((l) => l.data.length < 2);
+  return (
+    <figure className="chart">
+      <figcaption><span>{title}</span><em>{xLabel}</em></figcaption>
+      {empty ? (
+        <div className="chart-empty" style={{ height }}>{t('ch.empty')}</div>
+      ) : (
+        <ResponsiveContainer width="100%" height={height}>
+          <LineChart margin={{ top: 8, right: 12, bottom: 0, left: -4 }}>
+            <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
+            <XAxis
+              dataKey="x" type="number" domain={['dataMin', 'dataMax']} tickCount={6} allowDuplicatedCategory={false}
+              tick={AXIS_TICK} stroke="rgba(255,255,255,0.22)" tickLine={false}
+              tickFormatter={(v: number) => fmt(v, xDigits, lang)}
+            />
+            <YAxis
+              width={58} tick={AXIS_TICK} stroke="rgba(255,255,255,0.22)" tickLine={false} axisLine={false}
+              tickFormatter={(v: number) => fmt(v, Math.abs(v) >= 100 ? 0 : yDigits, lang)}
+            />
+            <Legend
+              verticalAlign="top" align="right" height={22} iconType="plainline" itemSorter={null}
+              formatter={(value: string) => <span style={{ color: '#a9afc2', fontSize: 12 }}>{value}</span>}
+            />
+            {lines.map((l, i) => (
+              <Line
+                key={l.name} data={l.data} type="linear" dataKey="y" name={l.name} stroke={SERIES[i % SERIES.length]}
+                strokeWidth={2} dot={false} isAnimationActive={false} connectNulls={false}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      )}
+    </figure>
+  );
+});

@@ -156,8 +156,9 @@ export function framesToCsv(frames: TelemetryFrame[], source: 'SIMULATION' | 'LI
   return rows.join('\r\n') + '\r\n';
 }
 
-export function downloadText(filename: string, text: string): void {
-  const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
+export function downloadText(filename: string, text: string, mime = 'text/csv'): void {
+  // BOM нужен Excel, чтобы открыть CSV в UTF-8; в JSON он не нужен
+  const blob = new Blob([mime === 'text/csv' ? '﻿' + text : text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

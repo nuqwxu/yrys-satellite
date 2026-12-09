@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtDur, fmtTime, useT, type Key } from '../i18n';
 import { buildReport, downloadText, framesToCsv, sdLogToCsv } from '../sim/report';
+import { engineDataset } from '../sim/dataset';
 import { PreLaunch } from './PreLaunch';
 import { EventLog } from './SystemsPage';
 
@@ -150,6 +151,7 @@ export function ReportPage({ sim }: { sim: Sim }) {
           <h2>{t('rep.files')}</h2>
           <button className="btn" onClick={() => downloadText(`yrys_SIMULATION_sd_log_${stamp}.csv`, sdLogToCsv(engine.log))}>{t('rep.exportSd')}</button>
           <button className="btn" onClick={() => downloadText(`yrys_SIMULATION_radio_${stamp}.csv`, framesToCsv(engine.received, 'SIMULATION'))}>{t('rep.exportRadio')}</button>
+          <button className="btn" onClick={() => downloadText(`yrys_SIMULATION_dataset_${stamp}.json`, JSON.stringify(engineDataset(engine), null, 1), 'application/json')}>{t('rep.exportJson')}</button>
           <button className="btn ghost" onClick={() => window.print()}>{t('rep.print')}</button>
         </div>
         {/* единственная пометка о симуляции в отчёте; в CSV она стоит в каждой строке */}
