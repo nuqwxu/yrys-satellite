@@ -154,19 +154,36 @@ void main() {
     float t = -(A.x * q.x + A.y * q.y) / A.z;
     vec3 Rp = vec3(q, t);
     float r = length(Rp);
-    float dens = 0.0;
-    dens += smoothstep(1.24, 1.26, r) * (1.0 - smoothstep(1.52, 1.53, r)) * 0.28;     // C
-    dens += smoothstep(1.525, 1.54, r) * (1.0 - smoothstep(1.94, 1.95, r)) * 0.95;    // B
-    dens += smoothstep(2.025, 2.035, r) * (1.0 - smoothstep(2.26, 2.27, r)) * 0.7;    // A
-    dens *= 1.0 - (smoothstep(2.208, 2.212, r) * (1.0 - smoothstep(2.218, 2.222, r))); // щель Энке
-    dens *= 0.78 + 0.22 * sin(r * 520.0) * sin(r * 173.0 + 1.3) + 0.12 * snoise(vec3(r * 90.0, 0.0, 0.0));
-    vec3 rc = mix(vec3(0.62, 0.55, 0.45), vec3(0.93, 0.86, 0.72), smoothstep(1.5, 2.0, r));
-    rc *= 0.75 + 0.25 * sin(r * 61.0);
+    // радиальный профиль колец (в радиусах Сатурна): D, C, B, деление Кассини, A с щелями Энке и Килера, узкое F
+    float aa = pxR * 1.5;
+    float ringC_ = smoothstep(1.235, 1.235 + aa, r) * (1.0 - smoothstep(1.525 - aa, 1.525, r));
+    float ringB = smoothstep(1.525, 1.535, r) * (1.0 - smoothstep(1.95 - aa, 1.95, r));
+    float ringA = smoothstep(2.025, 2.025 + aa, r) * (1.0 - smoothstep(2.27 - aa, 2.27, r));
+    float ringF = exp(-pow((r - 2.326) / max(0.0025, aa), 2.0));
+    float dens = ringC_ * (0.12 + 0.1 * smoothstep(1.3, 1.5, r))
+               + ringB * (0.72 + 0.24 * smoothstep(1.55, 1.75, r))
+               + ringA * 0.78
+               + 0.08 * smoothstep(1.95, 1.99, r) * (1.0 - smoothstep(1.99, 2.025, r))   // «ленточка» внутри Кассини
+               + ringF * 0.55;
+    dens *= 1.0 - (smoothstep(2.211, 2.213, r) * (1.0 - smoothstep(2.219, 2.221, r)));  // щель Энке
+    dens *= 1.0 - 0.9 * (smoothstep(2.2595, 2.2605, r) * (1.0 - smoothstep(2.2625, 2.2635, r))); // щель Килера
+    // сотни тонких колечек: сумма гармоник с несоизмеримыми частотами + шум, затухают, когда меньше пикселя
+    float fine = 0.0;
+    fine += 0.16 * sin(r * 311.0 + 0.7);
+    fine += 0.12 * sin(r * 733.0 + 2.1);
+    fine += 0.08 * sin(r * 1597.0 + 4.0);
+    fine += 0.22 * snoise(vec3(r * 140.0, 0.0, 0.0)) + 0.1 * snoise(vec3(r * 420.0, 3.0, 0.0));
+    dens *= clamp(0.82 + fine, 0.35, 1.25);
+    vec3 rcC = vec3(0.55, 0.5, 0.45);
+    vec3 rcB = vec3(0.94, 0.87, 0.74);
+    vec3 rcA = vec3(0.78, 0.74, 0.68);
+    vec3 rc = rcC * ringC_ + rcB * ringB + rcA * max(ringA, ringF) + vec3(0.6, 0.56, 0.5) * (1.0 - ringC_ - ringB - max(ringA, ringF));
+    rc *= 0.9 + 0.1 * snoise(vec3(r * 60.0, 1.0, 0.0));
     // тень планеты на кольцах
     float b = dot(Rp, Ln);
-    float shadow = (b < 0.0 && length(Rp - Ln * b) < 1.0) ? 0.15 : 1.0;
+    float shadow = b < 0.0 ? mix(0.08, 1.0, smoothstep(0.985, 1.01, length(Rp - Ln * b))) : 1.0;
     float a = clamp(dens, 0.0, 1.0);
-    ringC = vec4(rc * a * shadow, a);
+    ringC = vec4(min(rc * 1.12, vec3(1.0)) * a * shadow, a);
     ringT = t;
   }
 
@@ -243,20 +260,27 @@ void main() {
     float cap = smoothstep(0.86, 0.9, abs(lat) + 0.04 * fbm4(p * 6.0));
     alb = mix(alb, vec3(0.93, 0.9, 0.88), cap);
   } else if (uKind == 3) {
-    // Сатурн: мягкие полосы, шестиугольный вихрь у полюса
+    // Сатурн: светлая экваториальная зона, много тонких мягких полос, к полюсам — серо-голубой оттенок
     float latd = asin(clamp(lat, -1.0, 1.0));
-    float t = latd * 18.0 + 0.6 * fbm4(vec3(P.x * 3.0, P.y * 30.0, P.z * 3.0));
-    alb = mix(vec3(0.82, 0.71, 0.5), vec3(0.93, 0.86, 0.68), 0.5 + 0.5 * sin(t));
-    alb = mix(alb, vec3(0.7, 0.58, 0.4), 0.3 * smoothstep(0.3, 0.9, sin(t * 2.3 + 1.0)));
-    alb *= 0.94 + 0.06 * fbm6(vec3(P.x * 8.0, P.y * 60.0, P.z * 8.0));
+    vec3 wp = vec3(P.x * 3.0, P.y * 40.0, P.z * 3.0);
+    float warp = 0.35 * fbm4(wp) + 0.12 * fbm6(wp * 3.0);
+    float t = latd * 22.0 + warp;
+    float bands = 0.5 + 0.5 * sin(t) * 0.6 + 0.25 * sin(t * 2.7 + 1.3) + 0.15 * sin(t * 6.1 + 0.4);
+    alb = mix(vec3(0.76, 0.64, 0.45), vec3(0.95, 0.88, 0.71), clamp(bands, 0.0, 1.0));
+    alb = mix(alb, vec3(0.97, 0.92, 0.78), exp(-pow(latd / 0.16, 2.0)) * 0.55);          // экваториальная зона
+    alb = mix(alb, vec3(0.62, 0.66, 0.7), smoothstep(0.85, 1.25, abs(latd)) * 0.55);    // полярная дымка
+    alb *= 0.95 + 0.07 * fbm6(vec3(P.x * 10.0, P.y * 90.0, P.z * 10.0)) * lodS;
+    // редкие светлые штормы в средних широтах
+    float storm = smoothstep(0.62, 0.8, fbm4(vec3(P.x * 9.0, P.y * 9.0, P.z * 9.0) + 4.0)) * exp(-pow((latd - 0.62) / 0.06, 2.0));
+    alb = mix(alb, vec3(0.99, 0.96, 0.88), storm * 0.7 * lodS);
     // шестиугольник: струйное течение на 78° с.ш.
     float rho = sqrt(max(0.0, 1.0 - lat * lat));
     float th = atan(P.z, P.x) + 0.3;
     float sector = mod(th, 1.0471976) - 0.5235988;
     float hexR = 0.205 / cos(sector);
-    float hexB = exp(-pow((rho - hexR) / 0.016, 2.0));
-    alb = mix(alb, vec3(0.62, 0.55, 0.44), hexB * step(0.0, lat) * 0.4);
-    alb = mix(alb, vec3(0.52, 0.53, 0.55), smoothstep(0.2, 0.1, rho) * step(0.0, lat) * 0.35);
+    float hexB = exp(-pow((rho - hexR) / 0.02, 2.0));
+    alb = mix(alb, vec3(0.6, 0.62, 0.64), hexB * step(0.0, lat) * 0.25);
+    alb = mix(alb, vec3(0.5, 0.55, 0.6), smoothstep(0.21, 0.12, rho) * step(0.0, lat) * 0.3);
     limbDark = 0.35;
   } else if (uKind == 4) {
     // Нептун: глубокий синий, полосы, Большое тёмное пятно и белые перистые облака
@@ -342,7 +366,12 @@ void main() {
     if (s > 0.0) {
       float r = length(N + Ln * s);
       float sh = smoothstep(1.24, 1.3, r) * (1.0 - smoothstep(2.22, 2.27, r)) * (1.0 - 0.6 * smoothstep(1.95, 1.96, r) * (1.0 - smoothstep(2.02, 2.03, r)));
-      col *= 1.0 - 0.55 * sh;
+      // тень повторяет плотность колец: C прозрачное, B почти чёрное, деление Кассини пропускает свет
+      float shC = smoothstep(1.235, 1.26, r) * (1.0 - smoothstep(1.52, 1.53, r)) * 0.3;
+      float shB = smoothstep(1.525, 1.54, r) * (1.0 - smoothstep(1.945, 1.955, r)) * 0.85;
+      float shA = smoothstep(2.02, 2.03, r) * (1.0 - smoothstep(2.265, 2.275, r)) * 0.6;
+      sh = shC + shB + shA;
+      col *= 1.0 - 0.75 * sh;
     }
   }
 

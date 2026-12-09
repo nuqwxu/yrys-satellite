@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { SimEngine } from '../sim/engine';
 import { fmt, useT, type Key } from '../i18n';
 import { SceneFallback } from './SceneFallback';
@@ -135,6 +136,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
     const scene = new THREE.Scene();
     const textures: THREE.Texture[] = [];
+    const disposeLater = (t: THREE.Texture) => { textures.push(t); return t; };
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRT.texture;
@@ -203,6 +205,22 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       ground: [new THREE.Color('#6f8659'), new THREE.Color('#47709a'), new THREE.Color('#2f5f93')],
     };
 
+    // шлифованный алюминий: продольные риски в карте шероховатости
+    const brushedTex = (() => {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      const c = cv.getContext('2d')!;
+      c.fillStyle = '#808080';
+      c.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 900; i++) {
+        const v = 90 + Math.floor(Math.random() * 90);
+        c.fillStyle = `rgba(${v},${v},${v},0.35)`;
+        c.fillRect(Math.random() * 256, 0, 1, 256);
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return disposeLater(t);
+    })();
     const M_TARP = new THREE.MeshStandardMaterial({ color: '#3d4c5e', metalness: 0, roughness: 0.85, transparent: true, envMapIntensity: 0.2 });
     let seed = 12345;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -310,7 +328,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
     // ——— материалы ———
     const M = {
-      alu: new THREE.MeshStandardMaterial({ color: '#b9bec6', metalness: 1, roughness: 0.32 }),
+      alu: new THREE.MeshStandardMaterial({ color: '#aeb4bc', metalness: 1, roughness: 0.75, roughnessMap: brushedTex, envMapIntensity: 1.1 }),
       steel: new THREE.MeshStandardMaterial({ color: '#d7dade', metalness: 1, roughness: 0.2 }),
       brass: new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 1, roughness: 0.3 }),
       pcb: new THREE.MeshStandardMaterial({ color: '#17603b', metalness: 0.1, roughness: 0.55 }),
@@ -341,6 +359,41 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       m.receiveShadow = true;
       parent.add(m);
       return m;
+    };
+    /** Брусок со скруглёнными рёбрами: на фаске ловится блик, и деталь перестаёт выглядеть «пластиковой». */
+    const rbox = (w: number, h: number, d: number, mat: THREE.Material | THREE.Material[], parent: THREE.Object3D, x = 0, y = 0, z = 0, radius = 0.012) => {
+      const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2.2, h / 2.2, d / 2.2)), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+    /** Надпись на верхней грани детали (маркировка микросхем, этикетки): +y грань BoxGeometry — индекс 2. */
+    const markTop = (mesh: THREE.Mesh, base: THREE.Material, text: string[], bg: string, fg: string, w = 256, h = 256) => {
+      const tex = makeCanvasTexture(512, (c, sz) => {
+        c.fillStyle = bg;
+        c.fillRect(0, 0, sz, sz);
+        // лёгкая «шлифовка» металла
+        for (let i = 0; i < 220; i++) {
+          c.fillStyle = `rgba(255,255,255,${rnd() * 0.05})`;
+          c.fillRect(0, rnd() * sz, sz, 1);
+        }
+        c.fillStyle = fg;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        text.forEach((line, i) => {
+          c.font = `${i === 0 ? 600 : 500} ${i === 0 ? 62 : 44}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+          c.fillText(line, sz / 2, sz / 2 + (i - (text.length - 1) / 2) * 76);
+        });
+        void w; void h;
+      });
+      textures.push(tex);
+      const top = (base as THREE.MeshStandardMaterial).clone();
+      top.map = tex;
+      top.color.set('#ffffff');
+      mesh.material = [base, base, top, base, base, base];
+      return mesh;
     };
     const cyl = (r: number, h: number, mat: THREE.Material, parent: THREE.Object3D, x = 0, y = 0, z = 0, seg = 16) => {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat);
@@ -385,12 +438,12 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
     // каркас: 4 направляющие + по 4 перемычки сверху и снизу
     for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
-      box(0.085, 1.135, 0.085, M.alu, sat, x, 0, z);
+      rbox(0.085, 1.135, 0.085, M.alu, sat, x, 0, z, 0.014);
     }
     for (const y of [-0.5, 0.5]) {
       for (const s of [-0.5, 0.5]) {
-        box(0.915, 0.06, 0.06, M.alu, sat, 0, y, s);
-        box(0.06, 0.06, 0.915, M.alu, sat, s, y, 0);
+        rbox(0.915, 0.06, 0.06, M.alu, sat, 0, y, s, 0.01);
+        rbox(0.06, 0.06, 0.915, M.alu, sat, s, y, 0, 0.01);
       }
     }
     // опоры на концах направляющих и винты в узлах каркаса
@@ -403,7 +456,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       sat.add(m);
     };
     for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
-      for (const y of [-0.5925, 0.5925]) box(0.07, 0.03, 0.07, M.alu, sat, x, y, z);
+      for (const y of [-0.5925, 0.5925]) rbox(0.07, 0.03, 0.07, M.alu, sat, x, y, z, 0.008);
       for (const y of [-0.5, 0, 0.5]) {
         screw(x + Math.sign(x) * 0.0435, y, z, 'x');
         screw(x, y, z + Math.sign(z) * 0.0435, 'z');
@@ -411,16 +464,28 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     }
 
     // теплоизоляция: шесть пенопластовых панелей (раздвигаются в разнесённом виде)
-    const foamTex = makeCanvasTexture(256, (c, s) => {
-      c.fillStyle = '#eef0f2';
+    // пенополистирол: спёкшиеся гранулы — светлые шарики с тёмными швами между ними
+    const foamTex = makeCanvasTexture(512, (c, s) => {
+      c.fillStyle = '#cfd3d8';
       c.fillRect(0, 0, s, s);
-      for (let i = 0; i < 2600; i++) {
-        c.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.7)' : 'rgba(170,176,186,0.28)';
+      for (let i = 0; i < 5200; i++) {
+        const x = rnd() * s;
+        const y = rnd() * s;
+        const r = 3 + rnd() * 4.5;
+        const g = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
+        const v = 238 + Math.floor(rnd() * 14);
+        g.addColorStop(0, `rgb(${v},${v},${v + 2})`);
+        g.addColorStop(0.8, `rgb(${v - 14},${v - 12},${v - 8})`);
+        g.addColorStop(1, 'rgba(200,204,210,0)');
+        c.fillStyle = g;
         c.beginPath();
-        c.arc(rnd() * s, rnd() * s, 1 + rnd() * 2.2, 0, 6.3);
+        c.arc(x, y, r, 0, 6.3);
         c.fill();
       }
     });
+    const foamBump = makeCanvasTexture(512, (c) => c.drawImage(foamTex.image as HTMLCanvasElement, 0, 0));
+    foamBump.colorSpace = THREE.NoColorSpace;
+    textures.push(foamBump);
     const decalTex = makeCanvasTexture(512, (c, s) => {
       c.drawImage(foamTex.image as HTMLCanvasElement, 0, 0, s, s);
       c.fillStyle = '#15171a';
@@ -433,15 +498,15 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       c.fillRect(s * 0.18, s * 0.7, s * 0.64, 6);
     });
     textures.push(foamTex, decalTex);
-    const foam = new THREE.MeshStandardMaterial({ map: foamTex, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
-    const foamDecal = new THREE.MeshStandardMaterial({ map: decalTex, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
+    const foam = new THREE.MeshStandardMaterial({ map: foamTex, bumpMap: foamBump, bumpScale: 1.2, roughness: 0.95, metalness: 0, envMapIntensity: 0.3 });
+    const foamDecal = new THREE.MeshStandardMaterial({ map: decalTex, bumpMap: foamBump, bumpScale: 1.2, roughness: 0.9, metalness: 0, envMapIntensity: 0.3 });
     const panels: { mesh: THREE.Mesh; normal: THREE.Vector3; base: THREE.Vector3 }[] = [];
     const addPanel = (nx: number, ny: number, nz: number) => {
       const face = nz !== 0 ? foamDecal : foam;
       const mats = [foam, foam, foam, foam, foam, foam];
       if (nz > 0) mats[4] = face;
       if (nz < 0) mats[5] = face;
-      const geo = new THREE.BoxGeometry(nx ? 0.07 : 0.9, ny ? 0.07 : 0.9, nz ? 0.07 : 0.9);
+      const geo = new RoundedBoxGeometry(nx ? 0.07 : 0.9, ny ? 0.07 : 0.9, nz ? 0.07 : 0.9, 2, 0.014);
       const mesh = new THREE.Mesh(geo, mats);
       const base = new THREE.Vector3(nx * 0.475, ny * 0.475, nz * 0.475);
       mesh.position.copy(base);
@@ -468,6 +533,24 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       const tag = box(0.008, 0.2, 0.06, M.red, side, -0.05, -0.42, -0.22);
       tag.rotation.x = 0.08;
     }
+    // этикетка миссии на панели +X
+    {
+      const st = makeCanvasTexture(256, (c, sz) => {
+        c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, sz, sz);
+        c.fillStyle = '#e76624'; c.fillRect(0, 0, sz, 46);
+        c.fillStyle = '#fff'; c.font = '700 26px -apple-system, "Helvetica Neue", Arial, sans-serif'; c.textAlign = 'center';
+        c.fillText('YRYS-1', sz / 2, 32);
+        c.fillStyle = '#1c1f23'; c.font = '600 19px -apple-system, "Helvetica Neue", Arial, sans-serif';
+        ['НАУЧНЫЙ ЗОНД', 'SCIENCE PAYLOAD', 'НЕ ОПАСНО · HARMLESS'].forEach((l, i) => c.fillText(l, sz / 2, 92 + i * 34));
+        c.strokeStyle = '#1c1f23'; c.lineWidth = 3;
+        for (let i = 0; i < 26; i++) { const w = 2 + (i * 7) % 5; c.fillRect(40 + i * 7, 196, w, 36); }
+      });
+      textures.push(st);
+      const sticker = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }));
+      sticker.position.set(0.0365, 0.12, -0.12);
+      sticker.rotation.y = Math.PI / 2;
+      panels[0].mesh.add(sticker);
+    }
     // винты крепления панелей
     for (const pnl of panels) {
       const n = pnl.normal;
@@ -483,7 +566,10 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     // антенна GPS (керамический патч) и светодиод — на верхней панели, им нужно «видеть» небо
     box(0.3, 0.012, 0.3, M.pcbBlue, topPanel, -0.2, 0.041, -0.18);
     box(0.25, 0.04, 0.25, M.ceramic, topPanel, -0.2, 0.067, -0.18);
-    box(0.19, 0.006, 0.19, M.steel, topPanel, -0.2, 0.09, -0.18);
+    box(0.19, 0.006, 0.19, M.steel, topPanel, -0.2, 0.039, -0.18);
+    rbox(0.16, 0.03, 0.16, M.ceramic, topPanel, -0.2, 0.057, -0.18, 0.006); // керамическая патч-антенна
+    box(0.1, 0.002, 0.1, M.steel, topPanel, -0.2, 0.073, -0.18);
+    cyl(0.009, 0.006, M.brass, topPanel, -0.18, 0.076, -0.16, 8);
     anchor('gps', topPanel, -0.2, 0.1, -0.18);
     const ledMat = new THREE.MeshStandardMaterial({ color: '#0d2a18', emissive: '#30ff8a', emissiveIntensity: 0 });
     const led = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 12), ledMat);
@@ -493,11 +579,64 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     // стопка из трёх плат на четырёх стойках
     for (const [x, z] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) cyl(0.022, 0.86, M.brass, sat, x, 0, z, 10);
     const boards: { group: THREE.Group; baseY: number; spread: number }[] = [];
-    const addBoard = (baseY: number, spread: number) => {
+    /** Плата: маска, дорожки под углом 45°, переходные отверстия, золочёные площадки и шелкография. */
+    const pcbMat = (label: string) => {
+      const tex = makeCanvasTexture(512, (c, s) => {
+        c.fillStyle = '#145a36';
+        c.fillRect(0, 0, s, s);
+        // медь под маской просвечивает чуть светлее
+        c.strokeStyle = 'rgba(70,160,95,0.55)';
+        c.lineCap = 'round';
+        for (let i = 0; i < 70; i++) {
+          let x = rnd() * s;
+          let y = rnd() * s;
+          c.lineWidth = rnd() > 0.85 ? 5 : 2;
+          c.beginPath();
+          c.moveTo(x, y);
+          for (let k = 0; k < 3; k++) {
+            const d = 20 + rnd() * 90;
+            const dir = Math.floor(rnd() * 8) * (Math.PI / 4);
+            x += Math.round(Math.cos(dir)) * d;
+            y += Math.round(Math.sin(dir)) * d;
+            c.lineTo(x, y);
+          }
+          c.stroke();
+        }
+        for (let i = 0; i < 90; i++) {
+          const x = rnd() * s;
+          const y = rnd() * s;
+          c.fillStyle = '#c9a450';
+          c.beginPath(); c.arc(x, y, 3.2, 0, 6.3); c.fill();
+          c.fillStyle = '#0d2a1a';
+          c.beginPath(); c.arc(x, y, 1.3, 0, 6.3); c.fill();
+        }
+        // ряды площадок под разъёмы по краям
+        c.fillStyle = '#d4af5a';
+        for (let i = 0; i < 14; i++) { c.fillRect(70 + i * 27, 14, 12, 18); c.fillRect(70 + i * 27, s - 32, 12, 18); }
+        // кольца крепёжных отверстий
+        for (const [x, y] of [[44, 44], [s - 44, 44], [44, s - 44], [s - 44, s - 44]]) {
+          c.fillStyle = '#d4af5a'; c.beginPath(); c.arc(x, y, 22, 0, 6.3); c.fill();
+          c.fillStyle = '#0b0d0e'; c.beginPath(); c.arc(x, y, 12, 0, 6.3); c.fill();
+        }
+        c.fillStyle = 'rgba(240,240,232,0.9)';
+        c.font = '600 22px -apple-system, "Helvetica Neue", Arial, sans-serif';
+        c.fillText(label, 80, s - 52);
+        c.font = '500 16px -apple-system, "Helvetica Neue", Arial, sans-serif';
+        c.fillText('YRYS-1  rev 1.2', 80, s - 78);
+        c.strokeStyle = 'rgba(240,240,232,0.7)';
+        c.lineWidth = 2;
+        c.strokeRect(s * 0.52, s * 0.08, s * 0.4, s * 0.16);
+      });
+      textures.push(tex);
+      return new THREE.MeshStandardMaterial({ map: tex, metalness: 0.15, roughness: 0.45, envMapIntensity: 0.8 });
+    };
+    const addBoard = (baseY: number, spread: number, label = '') => {
       const g = new THREE.Group();
       g.position.y = baseY;
       sat.add(g);
-      box(0.8, 0.018, 0.8, M.pcb, g);
+      const pcbTop = pcbMat(label);
+      const board = box(0.8, 0.018, 0.8, M.pcb, g);
+      (board as THREE.Mesh).material = [M.pcb, M.pcb, pcbTop, pcbTop, M.pcb, M.pcb];
       for (const [x, z] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) cyl(0.038, 0.022, M.brass, g, x, 0, z, 12);
       // мелочь на плате: резисторы, конденсаторы, микросхемы (одним InstancedMesh на плату)
       const smd = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M.smdTan, 26);
@@ -523,11 +662,13 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       box(alongX ? len : 0.035, 0.045, alongX ? 0.035 : len, M.black, parent, x, 0.032, z);
 
     // нижняя плата: питание — Li-ion 18650 в держателе, INA219, преобразователь
-    const bPower = addBoard(-0.27, -0.62);
+    const bPower = addBoard(-0.27, -0.62, 'PWR · INA219');
     box(0.74, 0.03, 0.24, M.black, bPower, 0, 0.024, 0.16);
     const cell = cyl(0.092, 0.65, M.cell, bPower, 0, 0.13, 0.16, 28);
     cell.rotation.z = Math.PI / 2;
     const wrap = cyl(0.094, 0.16, M.label, bPower, -0.08, 0.13, 0.16, 28); // этикетка на банке
+    const kapton = cyl(0.096, 0.05, new THREE.MeshPhysicalMaterial({ color: '#c47a12', roughness: 0.25, transmission: 0, clearcoat: 0.8, transparent: true, opacity: 0.8 }), bPower, 0.18, 0.13, 0.16, 28); // каптоновый скотч
+    kapton.rotation.z = Math.PI / 2;
     wrap.rotation.z = Math.PI / 2;
     const nub = cyl(0.03, 0.02, M.steel, bPower, 0.355, 0.13, 0.16, 16); // плюсовой вывод
     nub.rotation.z = Math.PI / 2;
@@ -543,9 +684,9 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     anchor('battery', bPower, 0.2, 0.14, 0.27);
 
     // средняя плата: ESP32 DevKit и модуль MicroSD
-    const bCpu = addBoard(0.0, 0);
+    const bCpu = addBoard(0.0, 0, 'OBC · ESP32');
     box(0.28, 0.016, 0.55, M.black, bCpu, -0.14, 0.05, 0.0);
-    box(0.17, 0.032, 0.2, M.steel, bCpu, -0.14, 0.074, -0.12);
+    markTop(box(0.17, 0.032, 0.2, M.steel, bCpu, -0.14, 0.074, -0.12), M.steel, ['ESP32-WROOM', 'Wi-Fi · BT'], '#c9cdd2', '#3a3f45');
     box(0.09, 0.03, 0.07, M.steel, bCpu, -0.14, 0.073, 0.25);
     box(0.06, 0.02, 0.06, M.black, bCpu, -0.14, 0.068, 0.08);
     header(bCpu, -0.26, 0.0, 0.5, false);
@@ -559,14 +700,14 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     anchor('sd', bCpu, 0.2, 0.07, 0.1);
 
     // верхняя плата: радиомодуль LoRa SX1278 и приёмник GPS NEO-6M
-    const bRadio = addBoard(0.27, 0.62);
+    const bRadio = addBoard(0.27, 0.62, 'COM · LoRa + GPS');
     box(0.17, 0.014, 0.17, M.black, bRadio, 0.2, 0.03, 0.18);
-    box(0.12, 0.024, 0.12, M.steel, bRadio, 0.2, 0.049, 0.18);
+    markTop(box(0.12, 0.024, 0.12, M.steel, bRadio, 0.2, 0.049, 0.18), M.steel, ['SX1278', '433 MHz'], '#c9cdd2', '#3a3f45');
     anchor('lora', bRadio, 0.2, 0.07, 0.18);
     const xtal = cyl(0.012, 0.05, M.steel, bRadio, 0.26, 0.035, 0.06, 10); // кварц
     xtal.rotation.z = Math.PI / 2;
     box(0.25, 0.014, 0.36, M.pcbBlue, bRadio, -0.2, 0.03, -0.1);
-    box(0.12, 0.026, 0.16, M.steel, bRadio, -0.2, 0.05, -0.14);
+    markTop(box(0.12, 0.026, 0.16, M.steel, bRadio, -0.2, 0.05, -0.14), M.steel, ['NEO-6M', 'GPS'], '#c9cdd2', '#3a3f45');
     header(bRadio, -0.2, 0.1, 0.2, true);
     cyl(0.035, 0.012, M.steel, bRadio, -0.27, 0.042, -0.02, 20); // батарейка часов GPS (тёплый старт)
 
@@ -606,6 +747,20 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       c.set(x, 0.57, z, 0, CONFLUENCE_Y, 0);
       return c;
     });
+    // стяжки, которыми стропы прихвачены к углам каркаса
+    for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+      const tie = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.007, 6, 18), M.black);
+      tie.position.set(x, 0.53, z);
+      tie.rotation.x = Math.PI / 2;
+      sat.add(tie);
+      box(0.026, 0.02, 0.018, M.black, sat, x + Math.sign(x) * 0.072, 0.53, z);
+    }
+    // карабин между кольцом подвеса и фалом
+    const biner = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.011, 8, 24), M.steel);
+    biner.scale.set(0.65, 1.15, 1);
+    biner.position.y = CONFLUENCE_Y + 0.12;
+    biner.castShadow = true;
+    train.add(biner);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 8, 20), M.steel);
     ring.position.y = CONFLUENCE_Y + 0.03;
     ring.castShadow = true;
@@ -637,9 +792,19 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       canopyGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       canopyGeo.computeVertexNormals();
     }
+    // ткань «рипстоп»: сетка утолщённых нитей
+    const ripstop = makeCanvasTexture(128, (c, sz) => {
+      c.fillStyle = '#7a7a7a'; c.fillRect(0, 0, sz, sz);
+      c.fillStyle = '#b4b4b4';
+      for (let i = 0; i < sz; i += 16) { c.fillRect(i, 0, 2, sz); c.fillRect(0, i, sz, 2); }
+    });
+    ripstop.colorSpace = THREE.NoColorSpace;
+    ripstop.wrapS = ripstop.wrapT = THREE.RepeatWrapping;
+    ripstop.repeat.set(24, 10);
+    textures.push(ripstop);
     const canopy = new THREE.Mesh(
       canopyGeo,
-      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.3 }),
+      new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.3, bumpMap: ripstop, bumpScale: 0.6, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') }),
     );
     canopy.castShadow = true;
     chute.add(canopy);
@@ -706,7 +871,22 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       map: latexTex, color: '#ffffff', roughness: 0.32, metalness: 0, transparent: true, opacity: 0.94,
       clearcoat: 0.5, clearcoatRoughness: 0.35, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), side: THREE.DoubleSide,
     });
-    const envelope = new THREE.Mesh(new THREE.LatheGeometry(profile, 72), latex);
+    const envGeo = new THREE.LatheGeometry(profile, 96);
+    {
+      // латекс у горловины собирается в продольные складки; выше оболочка натянута гладко
+      const pos = envGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const a = Math.atan2(z, x);
+        const w = 1 - THREE.MathUtils.smoothstep(y, -1.25, -0.55);
+        const f = 1 + w * (0.035 * Math.sin(a * 22) + 0.018 * Math.sin(a * 37 + 1.7));
+        pos.setXYZ(i, x * f, y, z * f);
+      }
+      envGeo.computeVertexNormals();
+    }
+    const envelope = new THREE.Mesh(envGeo, latex);
     envelope.castShadow = true;
     balloon.add(envelope);
     const neckTie = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 8, 20), M.black);
@@ -856,6 +1036,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       }
       for (const h of harness) h.mesh.visible = linesOn;
       ring.visible = linesOn;
+      biner.visible = linesOn;
       const apexY = CHUTE_Y + 1.3 * Math.cos(0.13) * canopy.scale.y;
       neck.visible = balloon.visible;
       neck.position.y = BALLOON_BASE_Y + 0.02 * r;

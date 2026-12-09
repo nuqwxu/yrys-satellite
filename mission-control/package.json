@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/roboto-condensed": "^5.3.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",

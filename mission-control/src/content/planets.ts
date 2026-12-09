@@ -38,7 +38,7 @@ export const PLANETS: Record<PlanetId, PlanetInfo> = {
     en: { name: 'Mars', why: 'The Opportunity rover was built for 90 Martian days and worked for almost 15 years — until a dust storm blotted out the Sun and cut its power. Systems decide everything.' },
   },
   saturn: {
-    kind: 3, axis: [0, 0.88, 0.47], spin: 0.25,
+    kind: 3, axis: [-0.1, 0.9, -0.42], spin: 0.25,
     fallback: { core: '#4a3a22', edge: '#c9ad78', glow: '240, 215, 160' },
     ru: { name: 'Сатурн', why: 'Почти целиком из водорода и гелия, а средняя плотность меньше, чем у воды. Как и аэростат, это история о плавучести — её мы и настраиваем здесь.' },
     en: { name: 'Saturn', why: 'Almost all hydrogen and helium, and less dense than water on average. Like a balloon, it is a story about buoyancy — which is what you tune here.' },

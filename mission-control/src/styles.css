@@ -3,7 +3,7 @@
  *
  * Цвет:      космос. Фон #05070d со звёздами и краем Земли, панели #0e1220, лавандовый акцент #a78bfa,
  *            голубой #5fa8ff — атмосфера, траектория и графики.
- * Шрифты:    Roboto Condensed (DIN-гротеск в духе SpaceX) для текста, JetBrains Mono для телеметрии. Шесть размеров: --fs-1 … --fs-6.
+ * Шрифты:    системный SF Pro (Apple) для текста, SF Mono / JetBrains Mono для телеметрии. Шесть размеров: --fs-1 … --fs-6.
  * Скругления: 20 px панели, 12 px вложенные блоки, 8 px кнопки и поля.
  * Отступы:   шкала 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
  */
@@ -56,16 +56,16 @@
 
   --page-x: max(var(--s-5), calc((100vw - 1680px) / 2));
   --nav-h: 56px;
-  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  /* Roboto Condensed — гротеск DIN-типа, ближайший к D-DIN с сайта SpaceX (в самом D-DIN нет кириллицы) */
-  --sans: 'Roboto Condensed', 'Arial Narrow', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  /* SF Pro — системный шрифт Apple: на Mac/iPhone берётся из системы, на остальных — их системный гротеск */
+  --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--text); position: relative; z-index: 0;
-  font: var(--fs-2) / 1.5 var(--sans); letter-spacing: 0.01em;
+  font: var(--fs-2) / 1.5 var(--sans); letter-spacing: -0.005em; -webkit-font-smoothing: antialiased;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 h1, h2, h3, p, dl, dd, figure { margin: 0; }
@@ -1177,19 +1177,24 @@ mark { background: none; color: var(--accent); }
   .tabs button { letter-spacing: 0.06em; }
 }
 
-/* ——— шрифт в духе SpaceX: заголовки капителью, плотный DIN-гротеск ——— */
-.display { text-transform: uppercase; font-size: clamp(42px, 5vw, 76px); line-height: 0.98; letter-spacing: 0.005em; font-weight: 700; max-width: 12em; }
+/* ——— типографика SF Pro (Apple): крупные заголовки плотные, без капители; капитель — только у мелких надписей ——— */
+:root { --track: 0.06em; }
+.display { text-transform: none; font-size: clamp(44px, 5.6vw, 84px); line-height: 1.04; letter-spacing: -0.025em; font-weight: 700; max-width: 11em; }
 .hero-note { max-width: 52ch; }
 .sec-title, .stop h3, .prelaunch h2, .report .report-head h2,
 :is(.systems, .settings, .models, .live) > .panel > h2:first-child, .p-charts > h2, .settings > .panel:not(.forecast) > h2 {
-  text-transform: uppercase; font-weight: 700; letter-spacing: 0.01em;
+  text-transform: none; font-weight: 700; letter-spacing: -0.02em;
 }
-.statement { font-weight: 500; line-height: 1.2; letter-spacing: 0; }
-.about-stats dd, .sci dd, .stop-alt b { font-weight: 700; letter-spacing: 0; }
-.logo-word b { letter-spacing: 0.16em; }
-.hero-note, .sec-lead { letter-spacing: 0.01em; }
+.statement { font-weight: 600; line-height: 1.14; letter-spacing: -0.025em; }
+.about-stats dd, .sci dd, .stop-alt b { font-weight: 700; letter-spacing: -0.03em; }
+.logo-word b { letter-spacing: 0.08em; }
+.hero-note, .sec-lead { letter-spacing: -0.01em; }
+.tabs button { text-transform: none; font-size: 13px; font-weight: 500; letter-spacing: -0.005em; }
+.btn, .btn.big { text-transform: none; font-size: 14px; font-weight: 600; letter-spacing: -0.005em; }
+.link, .foot-links a, .foot-links button { text-transform: none; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+.phases li { letter-spacing: 0.04em; }
 @media (max-width: 760px) {
-  .display { font-size: clamp(34px, 10vw, 48px); }
+  .display { font-size: clamp(36px, 10.5vw, 52px); }
 }
 
 /* появление блоков пульта при прокрутке (src/hooks/useScrollReveal.ts); translate/scale не мешают собственным transform блоков */
