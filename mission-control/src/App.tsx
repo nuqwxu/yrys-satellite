@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Activity, ClipboardCheck, Ellipsis, History, Info, Pause, Play, Radar, RotateCcw, Sigma, SkipForward, SlidersHorizontal, Usb, X,
@@ -10,6 +11,7 @@ import { SpaceBackdrop } from './components/SpaceBackdrop';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
+import { reducedMotion } from './lib/motion';
 import { readStored, writeStored } from './lib/storage';
 import type { Phase } from './sim/flight';
 
@@ -39,7 +41,18 @@ function tabFromHash(): Tab {
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (readStored('yrys.lang') === 'en' ? 'en' : 'ru'));
-  const [tab, setTabState] = useState<Tab>(tabFromHash);
+  const [tab, setTabRaw] = useState<Tab>(tabFromHash);
+  const tabNow = useRef(tab);
+  tabNow.current = tab;
+  // смена вкладки — плавный переход (View Transitions API там, где он есть); без него и при «уменьшении движения» — сразу
+  const setTabState = useCallback((id: Tab) => {
+    if (id === tabNow.current) return;
+    tabNow.current = id; // кнопка вкладки ещё и меняет адрес — второй вызов из hashchange должен стать пустым
+    // новая вкладка открывается с верха страницы; прокрутку делаем до отрисовки, чтобы «Полёт» мог сам прокрутить к плашке запуска
+    const go = () => { window.scrollTo({ top: 0 }); flushSync(() => setTabRaw(id)); };
+    if (typeof document.startViewTransition === 'function' && !reducedMotion()) document.startViewTransition(go).ready.catch(() => {});
+    else go();
+  }, []);
   const [moreOpen, setMoreOpen] = useState(false);
   const sim = useSimulation();
   const ctx = useMemo(() => ({ lang, t: makeT(lang) }), [lang]);
@@ -76,8 +89,7 @@ export function App() {
     setMoreOpen(false);
     setTabState(id);
     if (window.location.hash !== `#${id}`) window.location.hash = id;
-    window.scrollTo({ top: 0 });
-  }, []);
+  }, [setTabState]);
 
   const onTabKey = (e: KeyboardEvent<HTMLElement>) => {
     const i = TABS.indexOf(tab);
@@ -99,6 +111,9 @@ export function App() {
     const measure = () => {
       const el = tabRefs.current[tab];
       if (el && el.offsetWidth > 0) setInd({ left: el.offsetLeft, width: el.offsetWidth });
+      // если вкладки не помещаются в шапку, выбранная прокручивается в видимую часть
+      const bar = el?.parentElement;
+      if (el && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;

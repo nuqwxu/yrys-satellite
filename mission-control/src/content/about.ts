@@ -18,20 +18,36 @@ export type PartId = 'bme280' | 'lora' | 'gps' | 'esp32' | 'sd' | 'ina219' | 'ba
 
 export interface AboutText {
   earth: {
+    /** Строка капителью над заголовком первого экрана. */
+    eyebrow: string;
     /** Главная фраза первого экрана. {alt} — высота разрыва оболочки, км. */
     phrase: string;
     /** Одна строка мелким текстом: что за проект и конкурс. */
     note: string;
-    /** Надпись на единственной кнопке. */
+    /** Надпись на главной кнопке. */
     cta: string;
+    /** Вторая кнопка: прокручивает к рисунку «Что внутри». */
+    more: string;
     /** Подсказка у края Земли. */
     hint: string;
   };
+  /** Полоса крупных цифр под первым экраном. Числа подставляет симулятор, здесь только подписи. */
+  stats: {
+    alt: string;
+    time: string;
+    rate: string;
+    parts: string;
+    /** Мелкая сноска: откуда цифры. */
+    note: string;
+  };
   why: {
+    /** Надзаголовок секции. */
+    eyebrow: string;
     /** Манифест: один абзац, три цели вплетены в текст. */
     text: string;
   };
   ascent: {
+    eyebrow: string;
     title: string;
     /** Подпись у шкалы: текущая высота. */
     now: string;
@@ -45,6 +61,7 @@ export interface AboutText {
     burst: { title: string; text: string };
   };
   inside: {
+    eyebrow: string;
     title: string;
     lead: string;
     /** Мелкая подпись под рисунком. */
@@ -53,10 +70,13 @@ export interface AboutText {
     parts: Record<PartId, { name: string; role: string }>;
   };
   landing: {
+    eyebrow: string;
     /** Последний блок страницы: спуск. {land} — скорость у земли, м/с. */
     text: string;
-    /** Ссылка на вкладку «Полёт». */
+    /** Кнопка на вкладку «Полёт». */
     cta: string;
+    /** Вторая кнопка: вкладка «Модели и погрешности». */
+    models: string;
   };
   log: {
     title: string;
@@ -69,15 +89,26 @@ export interface AboutText {
 export const ABOUT: Record<'ru' | 'en', AboutText> = {
   ru: {
     earth: {
+      eyebrow: 'Миссия YRYS · стратосфера',
       phrase: 'Мы собрали спутник размером с кубик Рубика и отправим его на высоту [[{alt}\u00a0км]]',
       note: 'YRYS — школьный CubeSat на стратосферном аэростате. Наш проект для конкурса Satellite Launch.',
       cta: 'Запустить полёт',
+      more: 'Как устроен спутник',
       hint: 'Листайте вниз — поднимемся в стратосферу',
     },
+    stats: {
+      alt: 'высота разрыва оболочки',
+      time: 'от старта до посадки',
+      rate: 'скорость подъёма',
+      parts: 'модулей на борту',
+      note: 'Цифры — из расчёта полёта в нашем симуляторе с текущими настройками.',
+    },
     why: {
+      eyebrow: 'Цель миссии',
       text: 'Мы хотим узнать, [[как меняется воздух]] от земли до стратосферы, проверить, [[дойдёт ли радиосигнал]] за десятки километров, и [[сохранить каждое измерение]] — даже если связь пропадёт.',
     },
     ascent: {
+      eyebrow: 'Профиль полёта',
       title: 'Подъём',
       now: 'сейчас',
       ground: {
@@ -98,6 +129,7 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     inside: {
+      eyebrow: 'Оборудование',
       title: 'Что внутри',
       lead: 'Спутник — это куб со стороной 10 см. Вот что мы в него кладём.',
       note: 'Рисунок условный: при сборке детали могут встать иначе.',
@@ -113,23 +145,36 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     landing: {
+      eyebrow: 'Возвращение',
       text: 'А потом — вниз. Парашют тормозит спутник до [[{land}\u00a0м/с]], и мы едем его искать.',
-      cta: 'Посмотреть весь полёт в симуляторе',
+      cta: 'Открыть пульт полёта',
+      models: 'Как мы считаем',
     },
     log: { title: 'Журнал сборки', ok: 'успех', problem: 'проблема' },
   },
 
   en: {
     earth: {
+      eyebrow: 'YRYS mission · stratosphere',
       phrase: 'We built a satellite the size of a Rubik’s cube and will send it up to [[{alt}\u00a0km]]',
       note: 'YRYS is a school CubeSat on a stratospheric balloon. Our project for the Satellite Launch competition.',
       cta: 'Start the flight',
+      more: 'How the satellite works',
       hint: 'Scroll down — we will climb to the stratosphere',
     },
+    stats: {
+      alt: 'balloon burst altitude',
+      time: 'from launch to landing',
+      rate: 'ascent rate',
+      parts: 'modules on board',
+      note: 'Numbers come from a flight computed by our simulator with the current settings.',
+    },
     why: {
+      eyebrow: 'Mission goal',
       text: 'We want to learn [[how the air changes]] from the ground to the stratosphere, to check [[whether a radio signal gets through]] across tens of kilometres, and to [[keep every measurement]] — even if the link drops.',
     },
     ascent: {
+      eyebrow: 'Flight profile',
       title: 'Ascent',
       now: 'now',
       ground: {
@@ -150,6 +195,7 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     inside: {
+      eyebrow: 'Hardware',
       title: 'What is inside',
       lead: 'The satellite is a cube with 10 cm sides. Here is what we put in it.',
       note: 'The drawing is schematic: parts may sit differently in the real build.',
@@ -165,8 +211,10 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     landing: {
+      eyebrow: 'Return',
       text: 'And then — down. The parachute slows the satellite to [[{land}\u00a0m/s]], and we drive out to find it.',
-      cta: 'Watch the whole flight in the simulator',
+      cta: 'Open flight control',
+      models: 'How we compute',
     },
     log: { title: 'Build log', ok: 'success', problem: 'problem' },
   },

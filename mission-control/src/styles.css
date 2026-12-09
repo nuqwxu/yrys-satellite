@@ -703,28 +703,16 @@ mark { background: none; color: var(--accent); }
 .sec-title { font-size: var(--fs-5); font-weight: 700; letter-spacing: -0.03em; }
 .sec-lead { color: var(--text-2); font-size: var(--fs-3); margin: var(--s-2) 0 var(--s-5); max-width: 60ch; }
 
-/* 1. Земля: фраза слева, спутник справа, внизу край Земли и подсказка */
-.about-earth {
-  position: relative; min-height: calc(100vh - 56px); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  align-items: center; gap: var(--s-6); padding-top: var(--s-5); padding-bottom: 150px;
-}
-.earth-phrase { font-size: var(--fs-6); line-height: 1.12; letter-spacing: -0.035em; font-weight: 700; max-width: 15em; text-wrap: balance; }
-.earth-note { color: var(--text-2); font-size: var(--fs-3); margin: var(--s-5) 0; max-width: 46ch; }
-.earth-art { height: min(74vh, 700px); min-height: 340px; display: grid; place-items: center; min-width: 0; }
-.earth-art .scene.hero { width: 100%; height: 100%; background: none; border-radius: 0; }
+/* 1. Первый экран — см. «Айдентика» в конце файла */
 .sat-art { width: 100%; height: 100%; max-width: 520px; }
 .sat-body { fill: var(--panel); stroke: var(--text-2); stroke-width: 1.5; stroke-linejoin: round; }
 .sat-line { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0.8; }
 .sat-rail { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
 .sat-dot { fill: var(--accent); }
 .sat-name { fill: var(--text); font: 700 34px var(--sans); letter-spacing: 0.12em; }
-.earth-hint { position: absolute; left: 0; right: 0; bottom: 112px; display: flex; justify-content: center; align-items: center; gap: var(--s-2); color: var(--text-2); font-size: var(--fs-2); }
-.earth-hint svg { animation: nudge 1.8s ease-in-out infinite; }
 @keyframes nudge { 0%, 100% { transform: none; } 50% { transform: translateY(5px); } }
 
 /* 2. Зачем: один крупный абзац в узкой колонке */
-.about-why { min-height: 50vh; display: grid; align-content: center; padding-top: 12vh; padding-bottom: 12vh; }
-.about-why p { font-size: var(--fs-5); line-height: 1.36; letter-spacing: -0.02em; font-weight: 500; max-width: 26em; text-wrap: pretty; }
 
 /* 3. Подъём: закреплённая шкала высоты слева, остановки справа.
       --up (0…1) — доля высоты, --air (1…0) — «плотность воздуха» для фона; обе задаёт Ascent.tsx при прокрутке */
@@ -808,8 +796,6 @@ mark { background: none; color: var(--accent); }
 .log-item p { color: var(--text-2); margin-top: var(--s-1); max-width: 62ch; }
 
 /* конец истории: спуск. Ниже возвращается Земля, на ней стоит подвал */
-.about-landing { padding-top: 10vh; padding-bottom: var(--s-6); }
-.about-landing p { font-size: var(--fs-5); line-height: 1.36; letter-spacing: -0.02em; font-weight: 500; max-width: 24em; margin-bottom: var(--s-4); }
 
 /* ——— подвал: стоит на Земле, которая поднимается к концу страницы ——— */
 .site-footer {
@@ -824,17 +810,8 @@ mark { background: none; color: var(--accent); }
 .p-brief.attn { animation: attn 1.6s ease-out; }
 @keyframes attn { 0%, 40% { border-color: var(--accent); background: var(--raised); } 100% { border-color: var(--line); background: var(--panel); } }
 
-@media (max-width: 1000px) {
-  .about-earth { grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--s-4); padding-top: var(--s-6); }
-  .earth-art { height: 380px; }
-}
 @media (max-width: 760px) {
   .wrap { padding-left: var(--s-4); padding-right: var(--s-4); }
-  .about-earth { padding-bottom: 130px; min-height: calc(100svh - 56px); }
-  .earth-phrase { font-size: var(--fs-5); }
-  .earth-art { height: clamp(200px, calc(100svh - 560px), 330px); min-height: 0; }
-  .earth-hint { bottom: calc(var(--bnav-h) + 44px); }
-  .about-why p { font-size: var(--fs-4); }
   .prelaunch { padding: var(--s-6) var(--s-4); }
   .prelaunch .btn { width: 100%; }
   .forecast { padding: var(--s-3) var(--s-4); }
@@ -982,6 +959,207 @@ mark { background: none; color: var(--accent); }
   .report .story { font-size: var(--fs-4); }
   .profile-tag.peak { transform: translate(-50%, -190%); }
   .systems > .breakit { padding-right: 0 !important; }
+}
+
+/* ═══════════════════════ Айдентика YRYS: аэрокосмическая подача ═══════════════════════
+   Поверх базовых правил выше. Принципы: крупные заголовки и короткий текст, капитель с разрядкой для служебных
+   подписей (надзаголовки, навигация, кнопки), полноэкранные секции на «О проекте», тонкие линии вместо карточек.
+   Палитра прежняя: космос, лавандовый акцент, голубая атмосфера. */
+:root {
+  --fs-display: clamp(40px, 5.4vw, 80px);
+  --fs-title: clamp(34px, 4.4vw, 60px);
+  --fs-statement: clamp(26px, 3.2vw, 46px);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --track: 0.12em; /* разрядка капители */
+}
+
+/* надзаголовок: короткая строка капителью над крупным заголовком */
+.eyebrow {
+  display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-5);
+  font: 600 var(--fs-1) / 1.4 var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--text-2);
+}
+.eyebrow::before { content: ''; width: 28px; height: 1px; background: var(--accent); flex: none; }
+.fine { font-size: var(--fs-1); color: var(--text-3); }
+
+/* ——— навигация: капитель, тонкая линия под активной вкладкой ——— */
+.nav { border-bottom-color: transparent; }
+.app.is-scrolled .nav { border-bottom-color: var(--line); }
+.tabs button { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding: var(--s-2) var(--s-3); }
+.tabs button.on { color: var(--text); }
+.tab-ind { top: auto; bottom: 0; height: 2px; border-radius: 1px; background: var(--accent); }
+/* вкладки по центру, но если не помещаются — прокручиваются с начала (justify-content: center срезал бы первые) */
+.tabs { justify-content: flex-start; }
+.tabs button:first-of-type { margin-left: auto; }
+.tabs button:last-child { margin-right: auto; }
+@media (max-width: 1380px) {
+  .logo-word span { display: none; }
+  .tabs button { letter-spacing: 0.05em; padding-inline: 10px; }
+}
+@media (max-width: 1180px) {
+  .tabs button { font-size: 11px; letter-spacing: 0.03em; padding-inline: 8px; }
+  .tabs { mask-image: linear-gradient(90deg, #000 92%, transparent); }
+}
+.logo-word span { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+/* на «О проекте» шапка прозрачная и лежит поверх первого экрана; при прокрутке становится плотной */
+.is-about .nav { position: fixed; left: 0; right: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.is-about.is-scrolled .nav { background: rgba(5, 7, 13, 0.88); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
+
+/* ——— кнопки: капитель, обводка заливается белым при наведении ——— */
+.btn {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; min-height: 40px; padding: var(--s-2) var(--s-5);
+  transition: background 0.25s var(--ease-out), border-color 0.25s, color 0.25s, opacity 0.2s, transform 0.12s;
+}
+.btn:hover:not(:disabled) { background: #fff; border-color: #fff; color: var(--bg); }
+.btn.primary:hover:not(:disabled) { background: var(--brand-hover); border-color: transparent; color: var(--brand-ink); }
+.btn.quiet:hover:not(:disabled) { color: var(--text); }
+.btn.big { min-height: 52px; padding: 0 var(--s-6); font-size: 13px; letter-spacing: var(--track); }
+.btn.lang { letter-spacing: 0.08em; }
+.btn svg { flex: none; transition: transform 0.3s var(--ease-out); }
+.btn:hover:not(:disabled) .lucide-arrow-right { transform: translateX(4px); }
+.btn:hover:not(:disabled) .lucide-download { transform: translateY(2px); }
+.link { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; color: var(--text); border-bottom: 1px solid var(--line-2); padding-bottom: 2px; transition: border-color 0.2s, color 0.2s; }
+.link:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+
+/* ——— строка времени пульта ——— */
+.clock span { font-size: var(--fs-1); font-weight: 600; letter-spacing: var(--track); text-transform: uppercase; color: var(--text-2); }
+.phases li { text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+.p-tiles > h2, .flight > :is(.p-scene, .p-map, .p-brief) > h2, .report > .panel > h2 { letter-spacing: var(--track); font-weight: 600; }
+
+/* ——— О проекте ——— */
+.sec-title { font-size: var(--fs-title); line-height: 1.04; letter-spacing: -0.04em; font-weight: 700; text-wrap: balance; }
+.sec-lead { font-size: 18px; line-height: 1.5; margin: var(--s-4) 0 var(--s-7); max-width: 46ch; }
+.statement { font-size: var(--fs-statement); line-height: 1.16; letter-spacing: -0.03em; font-weight: 600; max-width: 21em; text-wrap: balance; }
+.page.about [data-rv='0'] { translate: 0 32px; }
+.page.about [data-rv='1'] { transition-duration: 0.9s; }
+
+/* 1. Первый экран: визуализация на весь экран, заголовок поверх, внизу — подсказка прокрутки */
+.about-hero {
+  position: relative; min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden;
+  padding: calc(var(--nav-h) + var(--s-7)) 0 max(190px, 22vh);
+}
+.hero-art { position: absolute; top: calc(var(--nav-h) + 2vh); bottom: 14vh; right: max(0px, calc((100vw - 1480px) / 2)); width: min(54vw, 820px); display: grid; place-items: center; }
+.hero-art .scene.hero { width: 100%; height: 100%; background: none; border-radius: 0; }
+.hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.about-hero.has-photo::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 7, 13, 0.9), rgba(5, 7, 13, 0) 60%), linear-gradient(to right, rgba(5, 7, 13, 0.7), rgba(5, 7, 13, 0) 65%);
+}
+.hero-copy { position: relative; z-index: 1; width: 100%; pointer-events: none; }
+.hero-copy > * { pointer-events: auto; }
+.display { font-size: var(--fs-display); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; max-width: 11.5em; text-wrap: balance; }
+.hero-note { color: var(--text-2); font-size: 17px; line-height: 1.5; margin: var(--s-5) 0 var(--s-6); max-width: 44ch; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.scroll-cue {
+  position: absolute; z-index: 1; left: 50%; bottom: 112px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--s-2);
+  border: 0; background: none; cursor: pointer; color: var(--text-2); font: 600 11px var(--sans); letter-spacing: var(--track); text-transform: uppercase; padding: var(--s-2);
+  transition: color 0.2s;
+}
+.scroll-cue:hover { color: var(--text); }
+.scroll-cue svg { animation: nudge 1.8s ease-in-out infinite; }
+
+/* 2. Цифры миссии: четыре крупных числа под тонкой линией */
+.about-stats { padding-top: 16vh; padding-bottom: 6vh; }
+.about-stats dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin: 0; }
+.about-stats dl > div { border-top: 1px solid var(--line-2); padding-top: var(--s-5); }
+.about-stats dd { margin: 0; font: 600 clamp(44px, 5.4vw, 80px) / 1 var(--sans); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.about-stats dd small { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: var(--s-2); }
+.about-stats dt { margin-top: var(--s-3); font-size: var(--fs-1); font-weight: 600; letter-spacing: var(--track); text-transform: uppercase; color: var(--text-3); }
+.stats-note { margin-top: var(--s-6); font-size: var(--fs-1); color: var(--text-3); }
+
+/* 3. Цель: одна крупная фраза на экран */
+.about-why { min-height: 76svh; display: grid; align-content: center; padding-top: 10vh; padding-bottom: 14vh; }
+
+/* 4. Подъём: крупные цифры высоты */
+.ascent-head { padding-top: 14vh; }
+.stop-alt b { font-size: clamp(48px, 6vw, 88px); font-family: var(--sans); font-weight: 700; letter-spacing: -0.05em; }
+.stop h3 { font-size: clamp(24px, 2.4vw, 32px); }
+
+/* 5. Что внутри; фото проекта (когда появятся в src/content/photos.ts) */
+.about-inside { padding-top: 18vh; padding-bottom: 8vh; }
+.sec-head { margin-bottom: var(--s-6); }
+.photo { margin: 0 0 var(--s-7); }
+.photo img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-sm); background: var(--panel); }
+.photo.wide img { aspect-ratio: 21 / 9; }
+.photo figcaption { margin-top: var(--s-3); font-size: var(--fs-1); color: var(--text-3); }
+.about-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); padding-top: 4vh; padding-bottom: 8vh; }
+
+/* 6. Возвращение: финальный экран с двумя действиями */
+.about-landing { min-height: 80svh; display: grid; align-content: center; padding-top: 14vh; padding-bottom: 4vh; }
+.about-landing .statement { margin-bottom: var(--s-7); }
+
+/* ——— подвал ——— */
+.foot-links a, .foot-links button { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
+.foot-links a:hover, .foot-links button:hover { text-decoration: underline; }
+
+/* ——— Полёт: хронология, оборудование, научная сводка, экспорт ——— */
+.flight > .p-insights { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: var(--s-7); }
+.ins-col { min-width: 0; padding: 0 var(--s-6); border-left: 1px solid var(--line); }
+.ins-col:first-child { padding-left: 0; border-left: 0; }
+.ins-col:last-child { padding-right: 0; }
+.ins-col > h2 { font-size: var(--fs-1); font-weight: 600; letter-spacing: var(--track); text-transform: uppercase; color: var(--text-3); margin-bottom: var(--s-5); }
+.ins-col > h2.sub { margin-top: var(--s-7); }
+.timeline { list-style: none; margin: 0 0 var(--s-5) 4px; padding: 0; border-left: 1px solid var(--line-2); }
+.timeline li { position: relative; display: grid; gap: 2px; padding: 0 0 var(--s-4) var(--s-5); animation: tl-in 0.5s var(--ease-out) both; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li::before { content: ''; position: absolute; left: -5px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 1px solid var(--text-3); }
+.timeline li.is-mile::before { background: var(--accent); border-color: var(--accent); }
+.timeline li.tl-warn::before { border-color: var(--warn); }
+.timeline li.tl-error::before { background: var(--bad); border-color: var(--bad); }
+.timeline time { font: 500 var(--fs-1) var(--mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.timeline span { font-size: var(--fs-2); color: var(--text-2); }
+.timeline li.is-mile span { color: var(--text); }
+@keyframes tl-in { from { opacity: 0; translate: -8px 0; } }
+.hw-list { list-style: none; margin: 0; padding: 0; }
+.hw-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; column-gap: var(--s-3); align-items: baseline; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.hw-list li:last-child { border-bottom: 1px solid var(--line); }
+.hw-list i { width: 8px; height: 8px; border-radius: 50%; background: var(--good); align-self: center; transition: background 0.3s; }
+.hw-list b { font: 600 var(--fs-2) var(--mono); letter-spacing: -0.02em; }
+.hw-role { grid-column: 2; font-size: var(--fs-1); color: var(--text-3); }
+.hw-state { grid-column: 3; grid-row: 1; font-size: var(--fs-1); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--good); }
+.hw-warn i { background: var(--warn); }
+.hw-warn .hw-state { color: var(--warn); }
+.hw-bad i { background: var(--bad); }
+.hw-bad .hw-state { color: var(--bad-text); }
+.sci { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-5); margin: 0; }
+.sci dd { margin: 0; font: 600 var(--fs-5) / 1.1 var(--sans); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sci dd small { font-size: var(--fs-2); font-weight: 500; letter-spacing: 0; color: var(--text-2); margin-left: var(--s-1); }
+.sci dt { margin-top: var(--s-1); font-size: var(--fs-1); color: var(--text-2); line-height: 1.4; }
+.p-insights .btn-row { margin: 0 0 var(--s-3); }
+
+/* ——— переходы между вкладками (View Transitions API): шапка стоит, страница сменяется плавно ——— */
+.nav { view-transition-name: site-nav; }
+.bottom-nav { view-transition-name: bottom-nav; }
+::view-transition-old(root) { animation: vt-out 0.2s ease both; }
+::view-transition-new(root) { animation: vt-in 0.45s var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(16px); } }
+@supports (view-transition-name: none) { .page { animation: none; } }
+
+@media (max-width: 1150px) {
+  .p-map .map { width: 100%; } /* в строке-flex с flex: none карта иначе сжималась до нулевой ширины */
+  .flight > .p-insights { grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+  .ins-col, .ins-col:first-child, .ins-col:last-child { padding: 0; border-left: 0; }
+}
+@media (max-width: 1000px) {
+  .about-hero { padding-bottom: max(170px, 18vh); }
+  .hero-art { left: 0; right: 0; width: auto; top: calc(var(--nav-h) + var(--s-2)); bottom: auto; height: 44svh; }
+  .about-stats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6) var(--s-5); }
+  .about-gallery { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .about-hero { padding-top: calc(var(--nav-h) + 34svh); padding-bottom: calc(var(--bnav-h) + 56px); }
+  .hero-art { height: 34svh; }
+  .about-hero .hero-cta .btn:not(.primary) { display: none; } /* на телефоне на первом экране — одно действие */
+  .display { font-size: clamp(30px, 8.6vw, 44px); letter-spacing: -0.03em; }
+  .hero-note { font-size: var(--fs-3); margin: var(--s-4) 0 var(--s-5); }
+  .hero-cta .btn { flex: 1 1 auto; }
+  .scroll-cue { display: none; }
+  .about-stats { padding-top: 10vh; }
+  .about-stats dd { font-size: clamp(36px, 11vw, 52px); }
+  .about-why { min-height: 70svh; }
+  .sec-lead { font-size: var(--fs-3); }
+  .about-landing { min-height: 70svh; }
+  .tabs button { letter-spacing: 0.06em; }
 }
 
 /* появление блоков пульта при прокрутке (src/hooks/useScrollReveal.ts); translate/scale не мешают собственным transform блоков */

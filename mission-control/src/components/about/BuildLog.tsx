@@ -8,7 +8,7 @@ export function BuildLog({ c, lang }: { c: AboutText['log']; lang: Lang }) {
   const date = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   return (
     <section className="about-log wrap">
-      <h2 className="sec-title">{c.title}</h2>
+      <h2 className="sec-title reveal">{c.title}</h2>
       <ol className="log">
         {BUILD_LOG.map((item, i) => {
           const d = new Date(`${item.date}T00:00:00`);

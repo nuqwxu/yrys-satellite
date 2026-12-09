@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { reducedMotion } from '../lib/motion';
 
-/** Что проявляется при прокрутке на вкладках пульта («О проекте» анимирует себя сама). */
+/** Что проявляется при прокрутке: блоки вкладок пульта и элементы с классом reveal на «О проекте». */
 const TARGETS = [
   '.panel', // блоки целиком
   '.tile', '.facts > div', '.kv-grid > *', // плитки и цифры
   '.model-list > *', '.steps > li', 'tbody tr', // строки длинных списков и таблиц
-].map((s) => `.page:not(.about) ${s}`).join(', ');
+].map((s) => `.page:not(.about) ${s}`).concat('.page.about .reveal').join(', ');
 const STEP_MS = 70;
 const MAX_DELAY_MS = 420;
 

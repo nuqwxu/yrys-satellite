@@ -10,6 +10,7 @@ import { rssiPhrase } from '../lib/plain';
 import { chartRows, gpsSpeeds, lostPoints, trackPoints } from '../sim/series';
 import { FLAG } from '../telemetry/protocol';
 import { ErrorBoundary } from './ErrorBoundary';
+import { FlightInsights } from './FlightInsights';
 import { MapView, Scene3D, TimeChart } from './Lazy';
 import type { MapData } from './MapView';
 import { Tile } from './Tile';
@@ -153,6 +154,8 @@ export function FlightPage({ sim }: { sim: Sim }) {
           </div>
         )}
       </section>
+
+      {started && <FlightInsights sim={sim} />}
     </div>
   );
 }
