@@ -14,6 +14,8 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      STRATO_BUILD: ${{ github.run_number }}
     defaults:
       run:
         working-directory: strato-mind/app
@@ -32,9 +34,19 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
-      - name: Gradle assembleDebug
+      - name: Gradle assembleDebug (постоянный ключ подписи из секретов)
         working-directory: strato-mind/app/android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        env:
+          KS_B64: ${{ secrets.STRATO_KEYSTORE_B64 }}
+          STRATO_KEYSTORE_PASS: ${{ secrets.STRATO_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/strato.p12"
+            export STRATO_KEYSTORE="$RUNNER_TEMP/strato.p12"
+          else
+            echo "::warning::Нет секрета STRATO_KEYSTORE_B64 — APK подписан случайным ключом и не встанет поверх старой версии"
+          fi
+          chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk strato-mind.apk
       - uses: actions/upload-artifact@v4
@@ -49,3 +61,8 @@ jobs:
             gh release create strato-mind-android --title "STRATO-MIND Android (latest)" --prerelease \
               --notes "Автосборка APK из ветки main. Установка: скачайте strato-mind.apk на телефон и разрешите установку из этого источника."
           gh release upload strato-mind-android strato-mind.apk --clobber
+          # приложение читает отсюда номер сборки (строка "build: N") и предлагает обновиться
+          gh release edit strato-mind-android --title "STRATO-MIND Android · сборка $STRATO_BUILD" \
+            --notes "build: $STRATO_BUILD
+
+          Автосборка APK из ветки main ($(git rev-parse --short HEAD)). Установка: скачайте strato-mind.apk на телефон и разрешите установку из этого источника. Новая версия ставится поверх старой, сохранённые данные остаются."

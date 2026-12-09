@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // номер сборки APK (0 = локальная/веб-версия): по нему приложение узнаёт, что вышла новая
+  define: { __APP_BUILD__: JSON.stringify(Number(process.env.STRATO_BUILD ?? 0)) },
   // относительные пути: одна сборка работает в Capacitor, на GitHub Pages (подпапка) и с сервера ноутбука
   base: './',
   plugins: [

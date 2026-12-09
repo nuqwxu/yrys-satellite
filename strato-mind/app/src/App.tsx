@@ -1,8 +1,9 @@
 import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Activity, BarChart3, Box, FlaskConical, History, LayoutDashboard, Map as MapIcon, MoreHorizontal, Pause, Play, Presentation, RotateCcw, Server, Settings as SettingsIcon, X } from 'lucide-react';
+import { Activity, BarChart3, Box, Download, FlaskConical, History, LayoutDashboard, Map as MapIcon, MoreHorizontal, Pause, Play, Presentation, RotateCcw, Server, Settings as SettingsIcon, X } from 'lucide-react';
 import { useStore, useT } from './store/store';
 import { demo, replay, setMode, sim } from './sources/controller';
 import { DEMO_STEPS } from './sim/demo';
+import { APP_BUILD, checkUpdate, type UpdateInfo } from './lib/update';
 import { MODE_META } from './components/ui';
 import { fmtAge, fmtTime, useLast, useStale } from './lib/hooks';
 import type { Mode } from './core/types';
@@ -257,6 +258,38 @@ function DemoOverlay() {
   );
 }
 
+/** «Доступна новая версия» — только в установленном Android-приложении.
+ *  Проверка при запуске и при возврате в приложение, не чаще раза в час. */
+function UpdateBanner() {
+  const t = useT();
+  const [info, setInfo] = useState<UpdateInfo | null>(null);
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let lastCheck = 0;
+    const run = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 3600_000) return;
+      lastCheck = Date.now();
+      void checkUpdate().then((u) => { if (u) setInfo(u); });
+    };
+    run();
+    document.addEventListener('visibilitychange', run);
+    return () => document.removeEventListener('visibilitychange', run);
+  }, []);
+  if (!info || hidden) return null;
+  return (
+    <div className="mx-[var(--page-x)] mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-accent/14 px-4 py-3 text-sm fade-in">
+      <Download size={18} className="shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        {t('Доступна новая версия', 'New version available')} <b className="num">1.0.{info.build}</b>
+        <span className="text-ink-2"> · {t('у вас', 'you have')} 1.0.{APP_BUILD}. {t('Данные сохранятся.', 'Your data will be kept.')}</span>
+      </span>
+      <button className="btn btn-quiet btn-sm" onClick={() => setHidden(true)}>{t('Позже', 'Later')}</button>
+      {/* переход на внешний адрес Capacitor открывает в системном браузере — он скачает APK */}
+      <button className="btn btn-primary btn-sm" onClick={() => { location.href = info.url; }}><Download size={14} />{t('Скачать', 'Download')}</button>
+    </div>
+  );
+}
+
 export default function App() {
   const t = useT();
   const page = useStore((s) => s.page);
@@ -290,6 +323,7 @@ export default function App() {
         </div>
       </header>
 
+      <UpdateBanner />
       <Hero />
 
       <main className="flex-1 px-[var(--page-x)] pb-6 pt-4">
@@ -304,6 +338,7 @@ export default function App() {
         <div className="grid max-w-[46ch] gap-2">
           <Logo compact />
           <span>{t('Школьный атмосферный спутник. YRYS Satellite Launch 2027. Команда: электронщик, программист, конструктор, исследователь.', 'School atmospheric satellite. YRYS Satellite Launch 2027. Team: electronics, software, design, research.')}</span>
+          {APP_BUILD > 0 && <span className="num text-xs text-ink-3">{t('версия', 'version')} 1.0.{APP_BUILD}</span>}
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <button className={footLink} onClick={() => demo.start()}>{t('Демо для жюри', 'Jury demo')}</button>
