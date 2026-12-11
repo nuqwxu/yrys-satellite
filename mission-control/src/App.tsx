@@ -5,6 +5,7 @@ import { AboutHeroText, AboutPage } from './components/AboutPage';
 import { ABOUT } from './content/about';
 import { ChooseSection } from './components/ChooseSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FlightMenu } from './components/FlightMenu';
 import { preloadHeavy } from './components/Lazy';
 import { Logo } from './components/Logo';
 import { PageHero } from './components/PageHero';
@@ -195,12 +196,14 @@ export function App() {
     </>
   );
 
-  const navLinks = NAV.map((id) => (
+  // «Полёт» — с меню разделов (до / во время / после полёта), остальные — обычные ссылки
+  const navLinks = (variant: 'drop' | 'drawer') => NAV.map((id) => (id === 'flight' ? (
+    <FlightMenu key={id} tab={tab} faultCount={faultCount} variant={variant} />
+  ) : (
     <a key={id} href={`#${id}`} className={navOf(tab) === id ? 'on' : ''} aria-current={navOf(tab) === id ? 'page' : undefined}>
       {t(`tab.short.${id}` as Key)}
-      {id === 'flight' && faultCount > 0 && <span className="pill">{faultCount}</span>}
     </a>
-  ));
+  )));
 
   return (
     <LangContext.Provider value={ctx}>
@@ -210,7 +213,7 @@ export function App() {
           <a className="brand" href="#about" aria-label="YRYS Mission Control">
             <Logo />
           </a>
-          <nav className="nav-links" aria-label={t('nav.main')}>{navLinks}</nav>
+          <nav className="nav-links" aria-label={t('nav.main')}>{navLinks('drop')}</nav>
           <div className="nav-right">
             {!isAbout && tab !== 'models' && (
               <div className="nav-clock" aria-hidden="true">
@@ -233,7 +236,7 @@ export function App() {
         <div className="drawer-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
         <nav id="menu" className="drawer" aria-label={t('nav.main')} aria-hidden={!menuOpen} inert={!menuOpen}>
           <Logo />
-          <div className="drawer-links">{navLinks}</div>
+          <div className="drawer-links">{navLinks('drawer')}</div>
           {launchBtn('')}
         </nav>
 

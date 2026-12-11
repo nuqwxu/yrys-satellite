@@ -26,3 +26,10 @@ export const SECTION_WHEN: Partial<Record<Tab, When>> = {
 
 /** К какой ссылке шапки относится вкладка: всё из группы «Полёт» подсвечивает «Полёт». */
 export const navOf = (tab: Tab): Tab => (FLIGHT_GROUP.includes(tab) ? 'flight' : tab);
+
+/** Выпадающее меню у «Полёта» в шапке (и раскрывающийся список в меню телефона): разделы по этапам полёта. */
+export const FLIGHT_MENU: { when: When; tabs: Tab[] }[] = [
+  { when: 'before', tabs: ['settings'] },
+  { when: 'during', tabs: ['flight', 'systems', 'live'] },
+  { when: 'after', tabs: ['report', 'history'] },
+];

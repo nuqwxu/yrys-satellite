@@ -1192,6 +1192,34 @@ mark { background: none; color: var(--accent); }
 .nav-links a.on { color: #fff; font-weight: 600; }
 .nav-links a.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: var(--accent); }
 .nav-links .pill { margin: 0; }
+/* «Полёт» с меню разделов (FlightMenu.tsx): до / во время / после полёта */
+.fmenu { position: relative; }
+.fmenu-head { display: inline-flex; align-items: center; gap: 2px; }
+.fmenu-toggle {
+  display: grid; place-items: center; padding: 4px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+  color: var(--text-2); transition: color 0.2s, background 0.2s;
+}
+.fmenu-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.fmenu-toggle svg { transition: transform 0.25s var(--ease-out); }
+.fmenu.is-open .fmenu-toggle svg { transform: rotate(180deg); }
+.fmenu-panel[hidden] { display: none !important; }
+.fmenu-group p { margin-bottom: var(--s-2); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
+.fmenu-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fmenu-drop .fmenu-panel {
+  position: absolute; z-index: 10; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 10px;
+  display: grid; grid-template-columns: repeat(3, auto); gap: var(--s-6);
+  padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-radius: 16px;
+  background: color-mix(in srgb, var(--th-deep) 88%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.55); animation: fmenu-in 0.2s var(--ease-out);
+}
+.fmenu-drop .fmenu-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; } /* мостик: курсор не теряет меню по пути вниз */
+@keyframes fmenu-in { from { opacity: 0; transform: translate(-50%, -4px); } }
+.nav-links .fmenu-panel a { padding: var(--s-1) 0; font-size: 14px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.nav-links .fmenu-panel a:hover { color: #fff; }
+.nav-links .fmenu-panel a.on { color: #fff; font-weight: 700; }
+.nav-links .fmenu-panel a.on::after { content: none; }
+.fmenu-drawer .fmenu-panel { display: grid; gap: var(--s-3); margin: var(--s-1) 0 var(--s-2) 2px; padding: var(--s-1) 0 var(--s-1) var(--s-4); border-left: 1px solid var(--line-2); }
+.drawer-links .fmenu-panel a { padding: var(--s-1) 0; font-size: var(--fs-2); }
 .nav-right { justify-self: end; }
 .badge.sim { background: rgba(255, 255, 255, 0.12); color: #fff; }
 .badge.sim::before { background: var(--warn); }

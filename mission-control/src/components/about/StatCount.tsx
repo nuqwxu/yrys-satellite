@@ -21,9 +21,13 @@ export function StatCount({ value, format }: { value: number; format: (v: number
       if (!es.some((e) => e.isIntersecting)) return;
       io.disconnect();
       played.current = true;
-      const t0 = performance.now();
+      // отсчёт — от первого кадра: метка времени кадра бывает раньше, чем сработал наблюдатель (особенно сразу
+      // после перехода между страницами), и тогда доля выходила отрицательной, а кубическое замедление
+      // превращало её в «−705 км». Поэтому ещё и ограничиваем долю отрезком 0…1
+      let t0 = -1;
       const tick = (now: number) => {
-        const k = Math.min(1, (now - t0) / 1400);
+        if (t0 < 0) t0 = now;
+        const k = Math.min(1, Math.max(0, (now - t0) / 1400));
         setShown(value * (1 - Math.pow(1 - k, 3)));
         if (k < 1) raf = requestAnimationFrame(tick);
       };
