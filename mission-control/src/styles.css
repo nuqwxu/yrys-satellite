@@ -1269,9 +1269,11 @@ mark { background: none; color: var(--accent); }
 .ph-text mark { color: #fff; font-weight: 700; }
 .ph-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); }
 /* кнопки первого экрана — крупнее остальных: их видно издалека и по ним легко попасть пальцем */
-.ph-cta .btn.pill { min-height: 52px; padding: 0 var(--s-6); font-size: 16px; gap: var(--s-2); }
+/* все кнопки первого экрана одного размера: одна высота, один шрифт, одна ширина */
+.ph-cta { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-content: center; } /* колонки 1fr — обе кнопки по ширине самой длинной */
+.ph-cta .btn.pill { min-height: 52px; min-width: 250px; padding: 0 var(--s-6); font-size: 16px; font-weight: 600; gap: var(--s-2); justify-content: center; }
 .ph-cta .btn.pill svg { width: 18px; height: 18px; }
-.ph-cta .btn.pill.launch-big { min-height: 64px; font-size: 19px; }
+.ph-cta .btn.pill.launch-big { min-height: 52px; font-size: 16px; }
 .about-note { text-align: center; color: var(--text-3); font-size: var(--fs-1); padding-top: var(--s-5); }
 /* после первого экрана — пульт: строка времени и управление */
 .is-console .hero.ctl { padding-top: var(--s-7); }
@@ -1375,8 +1377,8 @@ mark { background: none; color: var(--accent); }
   .ph-title { font-size: clamp(40px, 12vw, 60px); }
   .ph-ghost { font-size: 30vw; transform: translate(-50%, -18%); }
   .ph-text { font-size: var(--fs-2); margin: var(--s-4) 0 var(--s-5); }
-  .ph-cta .btn.pill { min-height: 50px; font-size: 15px; padding: 0 var(--s-5); }
-  .ph-cta .btn.pill.launch-big { min-height: 58px; font-size: 17px; width: 100%; }
+  .ph-cta { grid-auto-flow: row; flex-direction: column; align-items: stretch; width: 100%; max-width: 340px; margin-inline: auto; }
+  .ph-cta .btn.pill, .ph-cta .btn.pill.launch-big { min-height: 50px; min-width: 0; width: 100%; font-size: 15px; padding: 0 var(--s-5); }
   .is-console .hero.ctl { padding-top: var(--s-5); }
 
   .choose { padding: 10vh var(--page-x) 8vh; }
