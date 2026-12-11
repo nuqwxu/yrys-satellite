@@ -1203,6 +1203,14 @@ mark { background: none; color: var(--accent); }
 .btn.primary { color: var(--th-deep); }
 .btn.primary:hover:not(:disabled) { color: var(--th-deep); }
 .nav-cta { min-height: 32px; padding: 0 var(--s-4); }
+/* кнопка запуска показывает состояние полёта: в полёте — красная точка «в эфире», после посадки — залита белым */
+.btn.pill.launch-running { border-color: #fff; }
+.btn.pill.nav-cta.launch-done { background: #fff; color: var(--th-deep); }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); animation: live-dot 1.6s ease-out infinite; }
+@keyframes live-dot { 0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); } 70%, 100% { box-shadow: 0 0 0 8px rgba(255, 107, 107, 0); } }
+/* крупная кнопка «Запустить полёт» на первом экране «Полёта» */
+.btn.pill.launch-big { min-height: 60px; padding: 0 var(--s-6); font-size: 18px; font-weight: 700; gap: var(--s-3); box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(255, 255, 255, 0.12); }
+.btn.pill.launch-big:hover:not(:disabled) { transform: translateY(-1px); }
 
 /* ——— первый экран страницы ——— */
 .ph {
@@ -1334,6 +1342,7 @@ mark { background: none; color: var(--accent); }
   .ph-title { font-size: clamp(40px, 12vw, 60px); }
   .ph-ghost { font-size: 30vw; transform: translate(-50%, -18%); }
   .ph-text { font-size: var(--fs-2); margin: var(--s-4) 0 var(--s-5); }
+  .btn.pill.launch-big { min-height: 54px; font-size: 17px; width: 100%; }
   .is-console .hero.ctl { padding-top: var(--s-5); }
 
   .choose { padding: 10vh var(--page-x) 8vh; }

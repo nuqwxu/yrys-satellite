@@ -143,21 +143,47 @@ export function App() {
   const primaryLabel = running ? t('ctl.pause') : phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume');
   const onPrimary = running ? sim.pause : sim.start;
 
-  // «Запустить» в шапке: открывает «Полёт» с самого верха (сам полёт не запускает); если уже там — поднимает наверх
-  const goLaunch = (e: MouseEvent) => {
-    setMenuOpen(false);
-    if (tab !== 'flight') return;
-    e.preventDefault();
-    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  // Кнопка запуска в шапке и на первом экране «Полёта» показывает, что сейчас с полётом:
+  // до старта — «Запустить», в полёте — «Пауза», на паузе — «Продолжить», после посадки — «Новый полёт».
+  const launchState = engine.finished ? 'done' : running ? 'running' : phase === 'prelaunch' ? 'ready' : 'paused';
+  const launchLabel = {
+    ready: t('nav.launch'), running: t('ctl.pause'), paused: t('ctl.resume'), done: t('nav.again'),
+  }[launchState];
+  /** Запустить (или продолжить, или начать заново) и показать пульт: 3D-модель и карту. */
+  const startAndShow = () => {
+    if (launchState === 'done') sim.reset();
+    sim.start(); // если гелия мало, полёт не начнётся — у пульта видно предупреждение
+    window.setTimeout(() => scrollToSel('.ctl'), 60);
   };
+  const onLaunch = (e: MouseEvent) => {
+    setMenuOpen(false);
+    if (launchState === 'running') { e.preventDefault(); sim.pause(); return; }
+    if (launchState === 'paused') { e.preventDefault(); sim.start(); return; }
+    // до старта и после посадки: с другой страницы ссылка просто открывает «Полёт» с самого верха
+    if (tab !== 'flight') { if (launchState === 'done') sim.reset(); return; }
+    e.preventDefault();
+    startAndShow();
+  };
+  const launchBtn = (cls: string) => (
+    <a className={`btn pill ${cls} launch-${launchState}`} href="#flight" onClick={onLaunch}>
+      {launchState === 'running' && <i className="live-dot" aria-hidden="true" />}
+      {launchLabel}
+    </a>
+  );
 
   // кнопки первого экрана вкладок пульта
   const nextTab = inFlight ? FLIGHT_GROUP[(FLIGHT_GROUP.indexOf(tab) + 1) % FLIGHT_GROUP.length] : 'flight';
   const heroActions = (
     <>
-      <button className="btn pill solid" onClick={() => scrollToSel(tab === 'models' ? '#content' : '.ctl')}>
-        {tab === 'flight' ? t('hero.toConsole') : t('hero.open')}
-      </button>
+      {tab === 'flight' ? (
+        // на «Полёте» главная кнопка первого экрана — крупный запуск
+        <button className={`btn pill solid big launch-big launch-${launchState}`} onClick={() => (running ? sim.pause() : startAndShow())}>
+          {running ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
+          {launchState === 'ready' ? t('brief.launch') : launchLabel}
+        </button>
+      ) : (
+        <button className="btn pill solid" onClick={() => scrollToSel(tab === 'models' ? '#content' : '.ctl')}>{t('hero.open')}</button>
+      )}
       {tab === 'flight' ? (
         <button className="btn pill" onClick={() => scrollToSel('#sections')}>{t('hero.sections')}</button>
       ) : (
@@ -196,7 +222,7 @@ export function App() {
             <button className="btn quiet lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
               {t('lang.switch')}
             </button>
-            <a className="btn pill nav-cta" href="#flight" onClick={goLaunch}>{t('nav.launch')}</a>
+            {launchBtn('nav-cta')}
             <button className="btn icon burger" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="menu" aria-label={menuOpen ? t('nav.close') : t('nav.menu')}>
               {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
             </button>
@@ -208,7 +234,7 @@ export function App() {
         <nav id="menu" className="drawer" aria-label={t('nav.main')} aria-hidden={!menuOpen} inert={!menuOpen}>
           <Logo />
           <div className="drawer-links">{navLinks}</div>
-          <a className="btn pill" href="#flight" onClick={goLaunch}>{t('nav.launch')}</a>
+          {launchBtn('')}
         </nav>
 
         {/* первый экран один на все вкладки: холст планеты не пересоздаётся, меняются только планета и текст */}
