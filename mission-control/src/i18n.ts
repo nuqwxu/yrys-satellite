@@ -953,7 +953,7 @@ const en: Record<Key, string> = {
   'nav.menu': 'Menu',
   'nav.close': 'Close menu',
   'hero.flight.title': 'Flight',
-  'hero.flight.text': 'The YRYS console: 3D model, map, telemetry and sensor charts. Press “Start the flight” and the balloon will carry the satellite into the stratosphere.',
+  'hero.flight.text': 'The YRYS console: 3D model, map, telemetry and sensor charts. Press “Launch the flight” and the balloon will carry the satellite into the stratosphere.',
   'hero.systems.title': 'Systems',
   'hero.systems.text': 'Power, radio link, storage and the event log. Here you can “break” the satellite and see how it copes.',
   'hero.settings.title': 'Settings',
