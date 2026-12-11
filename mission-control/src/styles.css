@@ -1,32 +1,38 @@
 /*
  * YRYS Mission Control — дизайн-система.
  *
- * Цвет:      космос. Фон #05070d со звёздами и краем Земли, панели #0e1220, лавандовый акцент #a78bfa,
- *            голубой #5fa8ff — атмосфера, траектория и графики.
+ * Цвет:      у каждой вкладки свой цвет — от её планеты (src/content/planets.ts, поле theme): фон-градиент
+ *            --th-top → --th-mid → --th-deep и светлый акцент --accent. Текст белый, главная кнопка белая.
+ *            Голубой #5fa8ff — траектория и графики.
  * Шрифты:    системный SF Pro (Apple) для текста, SF Mono / JetBrains Mono для телеметрии. Шесть размеров: --fs-1 … --fs-6.
  * Скругления: 20 px панели, 12 px вложенные блоки, 8 px кнопки и поля.
  * Отступы:   шкала 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
  */
+@property --th-top { syntax: '<color>'; inherits: true; initial-value: #3157b8; }
+@property --th-mid { syntax: '<color>'; inherits: true; initial-value: #16306f; }
+@property --th-deep { syntax: '<color>'; inherits: true; initial-value: #070d24; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #a9c6ff; }
 :root {
-  --bg: #05070d; /* космос */
-  --panel: #0e1220;
-  --panel-2: #161b2c; /* вложенные блоки, поля ввода, неактивные кнопки */
-  --raised: #1d2338; /* всплывающие слои: подсказки, меню, уведомления */
-  --fill: #161b2c;
-  --fill-2: #1f2540;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-2: rgba(255, 255, 255, 0.22);
-  --text: #eef0f7;
-  --text-2: #a9afc2;
-  --text-3: #7b8197; /* подписи, единицы, оси (4,8:1 на панели) */
+  transition: --th-top 0.6s ease, --th-mid 0.6s ease, --th-deep 0.6s ease, --accent 0.6s ease;
+  --bg: var(--th-deep); /* самый тёмный цвет темы: подложки точек, щели */
+  --panel: rgba(0, 0, 0, 0.22);
+  --panel-2: rgba(255, 255, 255, 0.07); /* вложенные блоки, поля ввода, неактивные кнопки */
+  --raised: color-mix(in srgb, var(--th-deep) 90%, #fff 10%); /* всплывающие слои: подсказки, меню, уведомления */
+  --fill: rgba(255, 255, 255, 0.09);
+  --fill-2: rgba(255, 255, 255, 0.18);
+  --line: rgba(255, 255, 255, 0.12);
+  --line-2: rgba(255, 255, 255, 0.3);
+  --text: #fff;
+  --text-2: rgba(255, 255, 255, 0.8);
+  --text-3: rgba(255, 255, 255, 0.64); /* подписи, единицы, оси */
 
-  --brand: #a78bfa; /* лавандовый: главная кнопка; текст на ней — --brand-ink (6,5:1) */
-  --brand-hover: #b9a2fc;
-  --brand-ink: #1a0f3d;
-  --accent: #a78bfa; /* активная вкладка, фаза, надзаголовки, точка на карте (6,9:1 на панели) */
+  --brand: #fff; /* главная кнопка белая, текст на ней — самый тёмный цвет темы */
+  --brand-hover: rgba(255, 255, 255, 0.86);
+  --brand-ink: var(--th-deep);
+  /* --accent ставит SpaceBackdrop.tsx из темы планеты: активная ссылка, фаза, выделения, точка на карте */
   --brand-text: var(--accent);
-  --brand-soft: rgba(167, 139, 250, 0.14);
-  --link: #b9a2fc;
+  --brand-soft: rgba(255, 255, 255, 0.14);
+  --link: var(--accent);
   --earth: #0b2547;
   --sky: #5fa8ff; /* свечение атмосферы, траектория, линии графиков */
 
@@ -55,7 +61,7 @@
   --r-sm: 8px;
 
   --page-x: max(var(--s-5), calc((100vw - 1680px) / 2));
-  --nav-h: 56px;
+  --nav-h: 64px;
   --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   /* SF Pro — системный шрифт Apple: на Mac/iPhone берётся из системы, на остальных — их системный гротеск */
   --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -64,7 +70,7 @@
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 body {
-  margin: 0; background: var(--bg); color: var(--text); position: relative; z-index: 0;
+  margin: 0; background: var(--th-deep); color: var(--text); position: relative; z-index: 0;
   font: var(--fs-2) / 1.5 var(--sans); letter-spacing: -0.005em; -webkit-font-smoothing: antialiased;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
@@ -73,14 +79,23 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 a { color: var(--link); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-::selection { background: rgba(167, 139, 250, 0.4); }
+::selection { background: rgba(255, 255, 255, 0.3); }
 svg { flex: 0 0 auto; }
 
-/* ——— космос: звёзды и край Земли под страницей ——— */
-.space { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+/* ——— фон: градиент в цветах планеты вкладки, зерно и редкие звёзды ——— */
+.space {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--th-top) 100%, #fff 6%) 0%, transparent 70%),
+    linear-gradient(180deg, var(--th-top) 0%, var(--th-mid) 55%, var(--th-deep) 100%);
+}
 .space > * { position: absolute; }
+.grain { /* зерно как на макете: шум SVG поверх градиента */
+  inset: 0; opacity: 0.16; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 .stars-far { /* далёкие звёзды: мелкие, тусклые, не мерцают; слой больше окна на одну плитку и очень медленно едет */
-  inset: -640px 0 0 -640px; opacity: 0.38; animation: drift-far 420s linear infinite;
+  inset: -640px 0 0 -640px; opacity: 0.22; animation: drift-far 420s linear infinite;
   background-image:
     radial-gradient(1px 1px at 168px 428px, #fff 50%, transparent),
     radial-gradient(1px 1px at 428px 288px, #fff 50%, transparent),
@@ -100,7 +115,7 @@ svg { flex: 0 0 auto; }
   background-size: 640px 640px;
 }
 .stars-near { /* несколько звёзд поярче — мерцают только они */
-  inset: -920px 0 0 -920px; opacity: 0.7; animation: drift-near 320s linear infinite, twinkle 7s ease-in-out infinite;
+  inset: -920px 0 0 -920px; opacity: 0.45; animation: drift-near 320s linear infinite, twinkle 7s ease-in-out infinite;
   background-image:
     radial-gradient(1.4px 1.4px at 710px 118px, #fff 50%, transparent),
     radial-gradient(1.4px 1.4px at 664px 377px, #fff 50%, transparent),
@@ -108,23 +123,6 @@ svg { flex: 0 0 auto; }
     radial-gradient(1.4px 1.4px at 758px 837px, #fff 50%, transparent),
     radial-gradient(1.4px 1.4px at 90px 127px, #fff 50%, transparent);
   background-size: 920px 920px;
-}
-.earth { /* край Земли со свечением атмосферы; --earth-shift задаёт параллакс при прокрутке */
-  left: 50%; top: calc(100% - 96px); width: 260vw; height: 260vw; min-width: 2400px; min-height: 2400px; transform: translate(-50%, var(--earth-shift, 0px)); border-radius: 50%;
-  /* запасной вид без WebGL: градиент в цветах планеты вкладки */
-  background: radial-gradient(closest-side, var(--pl-core, #061630) 0, var(--pl-core, #061630) 90%, var(--pl-edge, #123a6e) 99.2%, rgb(var(--pl-glow, 95, 168, 255)) 100%);
-  box-shadow: 0 0 0 1px rgba(var(--pl-glow, 95, 168, 255), 0.55), 0 -4px 26px rgba(var(--pl-glow, 95, 168, 255), 0.5), 0 -18px 90px rgba(var(--pl-glow, 95, 168, 255), 0.25);
-  transition: background 0.4s, box-shadow 0.4s;
-}
-/* процедурная планета (PlanetCanvas): когда холст нарисован, градиент круга не нужен */
-.planet-canvas { position: absolute; left: calc(50% - 50vw); opacity: 0; transition: opacity 0.5s ease; }
-.planet-canvas.is-on { opacity: 1; }
-.earth:has(.planet-canvas.is-on) { background: none; box-shadow: none; }
-.earth:has(.planet-canvas.is-on)::after { display: none; }
-
-.earth::after { /* свечение мягко «дышит» */
-  content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0.2; animation: breathe 7s ease-in-out infinite;
-  box-shadow: 0 -6px 40px rgba(var(--pl-glow, 95, 168, 255), 0.9), 0 -24px 120px rgba(var(--pl-glow, 95, 168, 255), 0.5);
 }
 .shooting-star { /* падающая звезда: пролетает раз в 13 секунд */
   top: 14%; left: 62%; width: 140px; height: 1.5px; border-radius: 1px; opacity: 0;
@@ -223,10 +221,10 @@ svg { flex: 0 0 auto; }
 .phases li.done { color: var(--text-2); }
 .phases li.done i { background: var(--line-2); }
 .phases li.now { color: var(--text); font-weight: 600; }
-.phases li.now i { background: var(--accent); box-shadow: 0 0 12px rgba(167, 139, 250, 0.7); animation: phase-flash 1.4s ease-out; }
+.phases li.now i { background: var(--accent); box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 70%, transparent); animation: phase-flash 1.4s ease-out; }
 @keyframes phase-flash {
-  0% { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.9); transform: scaleY(2.2); }
-  100% { box-shadow: 0 0 0 12px rgba(167, 139, 250, 0); transform: none; }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 90%, transparent); transform: scaleY(2.2); }
+  100% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent); transform: none; }
 }
 .hero-actions { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); flex-wrap: wrap; }
 .hero-actions .seg { margin-right: var(--s-2); }
@@ -330,7 +328,7 @@ main { padding: var(--s-2) var(--page-x) var(--s-7); }
 .mk-sat { background: var(--accent); animation: pulse 1.8s infinite; }
 .mk-landed { background: var(--good); }
 .mk-pred { background: transparent; border: 2px dashed #7b8197; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0.6); } 70% { box-shadow: 0 0 0 12px rgba(167, 139, 250, 0); } 100% { box-shadow: 0 0 0 0 rgba(167, 139, 250, 0); } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 70% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent); } 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); } }
 
 /* ——— плитки телеметрии ——— */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-5); }
@@ -543,7 +541,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 
 
 /* ——— элементы, которые есть только на телефоне ——— */
-.dock, .bottom-nav, .more-sheet { display: none; }
+.dock, .burger, .drawer, .drawer-scrim { display: none; }
 
 /* ——— планшет ——— */
 @media (max-width: 1150px) {
@@ -551,7 +549,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 
 /* ——— телефон: отдельная компоновка ——— */
 @media (max-width: 760px) {
-  :root { --page-x: var(--s-4); --dock-h: 60px; --bnav-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  :root { --page-x: var(--s-4); --dock-h: 60px; --bnav-h: 0px; }
   .nav { gap: var(--s-3); }
   .tabs { display: none; }
   .nav-right { margin-left: auto; gap: var(--s-2); }
@@ -567,8 +565,8 @@ table.archive tr.sel td { background: var(--brand-soft); }
   .sim-banner { padding-bottom: var(--s-2); }
 
   main { padding: var(--s-1) var(--page-x) var(--s-5); }
-  .site-footer { --foot-pb: calc(var(--bnav-h) + var(--s-4)); margin-top: 200px; }
-  .is-console .site-footer { --foot-pb: calc(var(--bnav-h) + var(--dock-h) + var(--s-4)); }
+  .site-footer { --foot-pb: var(--s-5); }
+  .is-console .site-footer { --foot-pb: calc(var(--dock-h) + var(--s-5) + env(safe-area-inset-bottom, 0px)); }
   .page { gap: var(--s-3); }
   .panel { padding: var(--s-4); border-radius: var(--r-lg); }
   .p-scene .scene, .scene { height: 300px; }
@@ -603,35 +601,14 @@ table.archive tr.sel td { background: var(--brand-soft); }
 
   /* закреплённая панель управления полётом */
   .dock {
-    position: fixed; z-index: 1001; left: 0; right: 0; bottom: var(--bnav-h); height: var(--dock-h);
+    position: fixed; z-index: 1001; left: 0; right: 0; bottom: 0; height: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px) !important;
     display: flex; align-items: center; gap: var(--s-2); padding: 0 var(--page-x);
-    background: rgba(14, 18, 32, 0.9); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+    background: color-mix(in srgb, var(--th-deep) 86%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
     border-top: 1px solid var(--line);
   }
   .dock-main { flex: 1; min-height: 44px; min-width: 0; }
   .dock-speed { width: 76px; height: 44px; padding: 0 var(--s-2); }
 
-  /* нижняя навигация */
-  .bottom-nav {
-    position: fixed; z-index: 1002; left: 0; right: 0; bottom: 0; height: var(--bnav-h);
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: rgba(5, 7, 13, 0.92); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border-top: 1px solid var(--line);
-  }
-  .bottom-nav button {
-    border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    color: var(--text-3); font-size: var(--fs-1); cursor: pointer; min-width: 0; padding: 0;
-  }
-  .bottom-nav button.on { color: var(--accent); }
-  .bn-icon { position: relative; display: grid; place-items: center; height: 24px; }
-  .bn-icon .pill { position: absolute; left: 14px; top: -6px; margin: 0; padding: 0 var(--s-1); }
-  .more-sheet {
-    position: fixed; z-index: 1003; right: var(--s-2); bottom: calc(var(--bnav-h) + var(--s-2)); display: grid; min-width: 240px;
-    background: var(--raised); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-    border-radius: var(--r-md); padding: var(--s-1); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6); animation: fade 0.2s ease;
-  }
-  .more-sheet button { display: flex; align-items: center; gap: var(--s-3); border: 0; background: transparent; padding: var(--s-3); border-radius: var(--r-sm); font-size: var(--fs-3); cursor: pointer; text-align: left; }
-  .more-sheet button.on { color: var(--brand-text); background: var(--brand-soft); }
 }
 
 /* ——— общее для плашек пульта ——— */
@@ -690,7 +667,7 @@ table.archive tr.sel td { background: var(--brand-soft); }
 .breakit .fault { align-items: flex-start; }
 
 /* ——— настройки: главный результат — предложение наверху ——— */
-.forecast { position: sticky; top: calc(44px + var(--s-2)); /* высота шапки после прокрутки — постоянная, чтобы плашка не прыгала */ z-index: 20; background: var(--raised); border-color: var(--line-2); }
+.forecast { position: sticky; top: calc(56px + var(--s-2)); /* высота шапки после прокрутки — постоянная, чтобы плашка не прыгала */ z-index: 20; background: var(--raised); border-color: var(--line-2); }
 .forecast h2 { font-size: var(--fs-1); font-weight: 500; color: var(--text-3); margin-bottom: var(--s-1); }
 .forecast-say { font-size: var(--fs-5); line-height: 1.3; letter-spacing: 0; font-weight: 600; max-width: 34em; }
 .forecast-say mark { font-family: var(--mono); letter-spacing: -0.04em; white-space: nowrap; }
@@ -802,8 +779,8 @@ mark { background: none; color: var(--accent); }
 
 /* ——— подвал: стоит на Земле, которая поднимается к концу страницы ——— */
 .site-footer {
-  position: relative; margin-top: 300px; padding: var(--s-5) var(--page-x) var(--foot-pb, var(--s-5)); display: flex; justify-content: space-between; align-items: flex-end;
-  gap: var(--s-5) var(--s-7); flex-wrap: wrap; font-size: var(--fs-2); color: #c9d6ee;
+  position: relative; margin-top: 0; border-top: 1px solid var(--line); padding: var(--s-6) var(--page-x) var(--foot-pb, var(--s-6)); display: flex; justify-content: space-between; align-items: flex-end;
+  gap: var(--s-5) var(--s-7); flex-wrap: wrap; font-size: var(--fs-2); color: var(--text-2);
 }
 .foot-about { display: grid; gap: var(--s-2); max-width: 46ch; }
 .foot-links { display: flex; gap: var(--s-2) var(--s-5); flex-wrap: wrap; }
@@ -924,8 +901,8 @@ mark { background: none; color: var(--accent); }
 /* прогноз в настройках: закреплённая плашка в рамке. Фон непрозрачный, а тень сверху закрывает щель под шапкой,
    поэтому поля, которые прокручиваются под ней, не просвечивают и не смешиваются с текстом */
 .page.settings > .panel.forecast {
-  background: linear-gradient(135deg, #191d33, #10142a); border: 1px solid rgba(167, 139, 250, 0.38); border-radius: var(--r-lg);
-  padding: var(--s-4) var(--s-6); box-shadow: 0 calc(-1 * var(--s-5)) 0 var(--bg), 0 18px 28px -6px var(--bg);
+  background: var(--raised); border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); border-radius: var(--r-lg);
+  padding: var(--s-4) var(--s-6); box-shadow: 0 18px 28px -8px rgba(0, 0, 0, 0.45);
 }
 .page.settings > .panel.forecast::before { content: ''; position: absolute; left: 0; top: var(--s-4); bottom: var(--s-4); width: 3px; border-radius: 2px; background: var(--accent); }
 /* плашка всегда одной высоты: раньше она сжималась при прокрутке, и поля под ней дёргались */
@@ -1003,16 +980,13 @@ mark { background: none; color: var(--accent); }
   .tabs { mask-image: linear-gradient(90deg, #000 92%, transparent); }
 }
 .logo-word span { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
-/* на «О проекте» шапка прозрачная и лежит поверх первого экрана; при прокрутке становится плотной */
-.is-about .nav { position: fixed; left: 0; right: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.is-about.is-scrolled .nav { background: rgba(5, 7, 13, 0.88); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
 
 /* ——— кнопки: капитель, обводка заливается белым при наведении ——— */
 .btn {
   font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; min-height: 40px; padding: var(--s-2) var(--s-5);
   transition: background 0.25s var(--ease-out), border-color 0.25s, color 0.25s, opacity 0.2s, transform 0.12s;
 }
-.btn:hover:not(:disabled) { background: #fff; border-color: #fff; color: var(--bg); }
+.btn:hover:not(:disabled) { background: #fff; border-color: #fff; color: var(--th-deep); }
 .btn.primary:hover:not(:disabled) { background: var(--brand-hover); border-color: transparent; color: var(--brand-ink); }
 .btn.quiet:hover:not(:disabled) { color: var(--text); }
 .btn.big { min-height: 52px; padding: 0 var(--s-6); font-size: 13px; letter-spacing: var(--track); }
@@ -1094,14 +1068,6 @@ mark { background: none; color: var(--accent); }
 .foot-links a, .foot-links button { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
 .foot-links a:hover, .foot-links button:hover { text-decoration: underline; }
 
-/* подвал стоит на планете: затемнение снизу, чтобы текст читался на ярких облаках и полосах */
-.site-footer::before {
-  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -140px; bottom: 0; pointer-events: none;
-  background: linear-gradient(to top, rgba(5, 7, 13, 0.88), rgba(5, 7, 13, 0.62) 55%, rgba(5, 7, 13, 0));
-}
-.planet-note { font-size: var(--fs-1); line-height: 1.5; color: rgba(225, 232, 245, 0.78); max-width: 60ch; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
-.planet-note b { font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
-
 /* ——— Полёт: хронология, оборудование, научная сводка, экспорт ——— */
 .flight > .p-insights { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: var(--s-7); }
 .ins-col { min-width: 0; padding: 0 var(--s-6); border-left: 1px solid var(--line); }
@@ -1139,7 +1105,6 @@ mark { background: none; color: var(--accent); }
 
 /* ——— переходы между вкладками (View Transitions API): шапка стоит, страница сменяется плавно ——— */
 .nav { view-transition-name: site-nav; }
-.bottom-nav { view-transition-name: bottom-nav; }
 ::view-transition-old(root) { animation: vt-out 0.2s ease both; }
 ::view-transition-new(root) { animation: vt-in 0.45s var(--ease-out) both; }
 @keyframes vt-out { to { opacity: 0; } }
@@ -1158,7 +1123,6 @@ mark { background: none; color: var(--accent); }
   .about-gallery { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
-  .about-hero { padding-top: calc(var(--nav-h) + 34svh); padding-bottom: calc(var(--bnav-h) + 56px); }
   .hero-art { height: 34svh; }
   .about-hero .hero-cta .btn:not(.primary) { display: none; } /* на телефоне на первом экране — одно действие */
   .hero-note { font-size: var(--fs-3); margin: var(--s-4) 0 var(--s-5); }
@@ -1197,6 +1161,189 @@ mark { background: none; color: var(--accent); }
 .panel[data-rv="0"] { opacity: 0; translate: 0 28px; scale: 0.985; }
 [data-rv="0"]:not(.panel) { opacity: 0; translate: 0 12px; }
 
+/* ═══════════════════════ Планеты: редизайн по макету (декабрь 2026) ═══════════════════════
+   У каждой страницы свой цвет и своя планета. Первый экран: крупное название, за ним огромное полупрозрачное
+   слово, короткий текст, две кнопки-«таблетки» и большая планета внизу. Ниже — пульт, «Разделы полёта» с карточками
+   планет и блок о планете страницы (текст слева, характеристики, планета выглядывает справа). */
+
+/* ——— шапка: логотип слева, три ссылки по центру, «Запустить» справа ——— */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid transparent;
+  transition: height 0.25s ease, background 0.3s ease, border-color 0.3s ease;
+}
+.app.is-scrolled { --nav-h: 56px; }
+.app.is-scrolled .nav {
+  background: color-mix(in srgb, var(--th-deep) 70%, transparent); border-bottom-color: var(--line);
+  backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px);
+}
+.brand { justify-self: start; }
+.logo-word b { font-size: 18px; font-weight: 800; letter-spacing: 0.12em; }
+.nav-links { display: flex; gap: clamp(24px, 3.4vw, 56px); }
+.nav-links a {
+  position: relative; display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-2) 0;
+  color: var(--text-2); font-size: 14px; font-weight: 500; text-decoration: none; transition: color 0.2s;
+}
+.nav-links a:hover { color: #fff; text-decoration: none; }
+.nav-links a.on { color: #fff; font-weight: 600; }
+.nav-links a.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: var(--accent); }
+.nav-links .pill { margin: 0; }
+.nav-right { justify-self: end; }
+.badge.sim { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.badge.sim::before { background: var(--warn); }
+
+/* ——— кнопки-«таблетки» как в макете ——— */
+.btn.pill { border-radius: 999px; min-height: 36px; padding: 0 var(--s-5); font-size: 13px; font-weight: 600; border-color: rgba(255, 255, 255, 0.72); color: #fff; }
+.btn.pill.solid { background: #fff; border-color: #fff; color: var(--th-deep); }
+.btn.pill.solid:hover:not(:disabled) { background: rgba(255, 255, 255, 0.86); border-color: transparent; }
+.btn.primary { color: var(--th-deep); }
+.btn.primary:hover:not(:disabled) { color: var(--th-deep); }
+.nav-cta { min-height: 32px; padding: 0 var(--s-4); }
+
+/* ——— первый экран страницы ——— */
+.ph {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: calc(var(--nav-h) + clamp(40px, 11vh, 120px)) var(--page-x) 0;
+}
+.ph-planet { position: absolute; left: 0; right: 0; top: calc(56% - 140px); bottom: 0; z-index: -1; }
+.ph::after { /* низ планеты растворяется в фоне страницы */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--th-deep));
+}
+.planet-canvas { position: absolute; left: 0; top: 0; display: block; opacity: 0; transition: opacity 0.6s ease; }
+.planet-canvas.is-on { opacity: 1; }
+.planet-fallback {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 40% 25%, var(--pl-edge), var(--pl-core) 70%);
+  box-shadow: 0 -6px 40px rgba(var(--pl-glow), 0.45), 0 -24px 120px rgba(var(--pl-glow), 0.25);
+}
+.ph-copy { position: relative; display: grid; justify-items: center; max-width: 640px; }
+.ph-ghost {
+  position: absolute; left: 50%; top: 0; z-index: -1; transform: translate(-50%, -26%); pointer-events: none; user-select: none;
+  font: 800 clamp(96px, 15vw, 250px) / 1 var(--sans); letter-spacing: -0.02em; white-space: nowrap; color: rgba(255, 255, 255, 0.07);
+}
+.ph-title { font: 800 clamp(48px, 6vw, 92px) / 1 var(--sans); letter-spacing: 0.01em; text-wrap: balance; }
+.ph-text { margin: var(--s-5) 0 var(--s-6); max-width: 46ch; font-size: 16px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
+.ph-text mark { color: #fff; font-weight: 700; }
+.ph-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); }
+.about-note { text-align: center; color: var(--text-3); font-size: var(--fs-1); padding-top: var(--s-5); }
+/* после первого экрана — пульт: строка времени и управление */
+.is-console .hero.ctl { padding-top: var(--s-7); }
+#content, .ctl, #sections { scroll-margin-top: 72px; }
+
+/* ——— «Разделы полёта»: фильтр слева, карточки планет справа ——— */
+.choose {
+  display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-7);
+  padding: 16vh max(var(--s-6), calc((100vw - 1320px) / 2)) 10vh; border-top: 1px solid var(--line);
+}
+.choose-title { font: 800 clamp(28px, 2.6vw, 36px) / 1.1 var(--sans); }
+.choose-lead { margin: var(--s-3) 0 var(--s-6); color: var(--text-2); font-size: var(--fs-2); }
+.choose-label { margin-bottom: var(--s-2); font-size: 12px; font-weight: 700; color: #fff; }
+.choose-filters { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.choose-filters button {
+  border: 0; background: none; padding: var(--s-1) 0; cursor: pointer; text-align: left;
+  color: var(--text-3); font-size: var(--fs-2); transition: color 0.2s;
+}
+.choose-filters button:hover { color: #fff; }
+.choose-filters button.on { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+.choose-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-7) var(--s-5); align-content: start; }
+.pcard {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;
+  height: 210px; margin-top: 64px; padding: 0 var(--s-3) var(--s-5); border-radius: 50% 50% 28px 28px / 72px 72px 28px 28px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-top) 92%, #fff 8%), var(--c-deep));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 24px 40px -24px rgba(0, 0, 0, 0.7);
+  color: #fff; text-decoration: none; transition: transform 0.35s var(--ease-out), box-shadow 0.35s;
+}
+.pcard:hover { text-decoration: none; transform: translateY(-6px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 30px 48px -24px rgba(0, 0, 0, 0.8); }
+.pcard.is-here { outline: 2px solid rgba(255, 255, 255, 0.75); outline-offset: 4px; }
+.pcard .pcard-ball { position: absolute; left: 50%; top: 40px; translate: -50% -50%; transition: transform 0.6s var(--ease-out); }
+.pcard:hover .pcard-ball { transform: rotate(-8deg) scale(1.04); }
+.pcard-name { font-size: var(--fs-3); font-weight: 700; }
+.pcard-sub { font-size: var(--fs-1); color: rgba(255, 255, 255, 0.72); }
+
+/* шар планеты картинкой (PlanetBall) */
+.ball { position: relative; display: inline-grid; place-items: center; flex: none; pointer-events: none; }
+.ball img { display: block; max-width: none; }
+.ball-fb {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, var(--pl-edge), var(--pl-core) 72%);
+  box-shadow: 0 0 40px rgba(var(--pl-glow), 0.35);
+}
+
+/* ——— блок о планете страницы ——— */
+.pinfo {
+  position: relative; isolation: isolate; overflow: hidden; min-height: 88svh; display: flex; align-items: center;
+  padding: 14vh max(var(--s-6), calc((100vw - 1320px) / 2)); border-top: 1px solid var(--line);
+}
+.pinfo .pinfo-ball { position: absolute; z-index: -1; right: 0; top: 50%; translate: 50% -50%; }
+.pinfo-ghost {
+  position: absolute; z-index: -2; right: 4%; top: 12%; pointer-events: none; user-select: none; white-space: nowrap;
+  font: 800 clamp(80px, 12vw, 200px) / 1 var(--sans); letter-spacing: -0.02em; color: rgba(255, 255, 255, 0.06);
+}
+.pinfo-copy { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-7); max-width: min(820px, 62vw); }
+.pinfo-eyebrow { font-size: 12px; font-weight: 600; color: var(--text-3); margin-bottom: var(--s-3); }
+.pinfo-title { font: 800 clamp(40px, 5vw, 72px) / 1 var(--sans); }
+.pinfo-why { margin-top: var(--s-5); color: var(--text-2); font-size: var(--fs-2); line-height: 1.6; max-width: 44ch; }
+.pinfo-facts { padding-top: var(--s-6); }
+.pinfo-facts h3 { font-size: var(--fs-2); font-weight: 700; margin-bottom: var(--s-3); }
+.pinfo-facts dl { margin: 0; display: grid; gap: var(--s-2); }
+.pinfo-facts dl > div { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); font-size: 13px; }
+.pinfo-facts dt { color: var(--text-2); }
+.pinfo-facts dd { margin: 0; font-weight: 700; }
+.pinfo-source { margin-top: var(--s-5); font-size: var(--fs-1); color: var(--text-3); }
+
+/* ——— планшет ——— */
+@media (max-width: 1150px) {
+  .choose { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .choose-filters { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .choose-filters button { padding: var(--s-1) var(--s-3); border: 1px solid var(--line-2); border-radius: 999px; }
+  .choose-filters button.on { background: #fff; color: var(--th-deep); text-decoration: none; border-color: #fff; }
+  .pinfo-copy { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); max-width: 56vw; }
+}
+
+/* ——— телефон: меню-«гамбургер» и выезжающая панель, как в макете ——— */
+@media (max-width: 760px) {
+  .nav { grid-template-columns: auto minmax(0, 1fr); }
+  .nav-links, .nav-cta, .nav-right .btn.lang { display: none; }
+  .burger { display: inline-flex; border: 0; width: 40px; min-height: 40px; }
+  .burger:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .drawer-scrim {
+    display: block; position: fixed; inset: 0; z-index: 1100; background: rgba(0, 0, 0, 0.5);
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+  }
+  .menu-open .drawer-scrim { opacity: 1; pointer-events: auto; }
+  .drawer {
+    display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-6);
+    position: fixed; z-index: 1101; top: 0; bottom: 0; left: 0; width: min(78vw, 320px);
+    padding: calc(var(--s-5) + env(safe-area-inset-top, 0px)) var(--s-5) var(--s-5);
+    background: color-mix(in srgb, var(--th-deep) 84%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border-right: 1px solid var(--line); transform: translateX(-102%); transition: transform 0.35s var(--ease-out);
+  }
+  .menu-open .drawer { transform: none; }
+  .drawer-links { display: grid; gap: var(--s-1); }
+  .drawer-links a { display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; color: var(--text-2); font-size: var(--fs-3); text-decoration: none; }
+  .drawer-links a.on { color: #fff; font-weight: 700; }
+
+  .ph { padding-top: calc(var(--nav-h) + 7vh); }
+  .ph-planet { top: calc(64% - 140px); }
+  .ph-title { font-size: clamp(40px, 12vw, 60px); }
+  .ph-ghost { font-size: 30vw; transform: translate(-50%, -18%); }
+  .ph-text { font-size: var(--fs-2); margin: var(--s-4) 0 var(--s-5); }
+  .is-console .hero.ctl { padding-top: var(--s-5); }
+
+  .choose { padding: 10vh var(--page-x) 8vh; }
+  .choose-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6) var(--s-3); }
+  .pcard { height: 170px; margin-top: 52px; }
+  .pcard .pcard-ball { scale: 0.8; top: 30px; }
+
+  /* планета — в правом верхнем углу блока, текст под ней */
+  .pinfo { display: block; min-height: 0; padding: 300px var(--page-x) 10vh; }
+  .pinfo .pinfo-ball { top: 0; translate: 40% -32%; scale: 0.55; }
+  .pinfo-ghost { top: 150px; right: auto; left: var(--page-x); font-size: 22vw; }
+  .pinfo-copy { max-width: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pic-beam { animation: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -1207,7 +1354,7 @@ mark { background: none; color: var(--accent); }
   .space { display: none; }
   :root { --bg: #fff; --panel: #fff; --panel-2: #f5f5f7; --fill: #e8e8ed; --text: #1d1d1f; --text-2: #424245; --text-3: #6e6e73; --line: #d2d2d7; --line-2: #c7c7cc; --good: #248a3d; --bad-text: #d70015; --warn: #8a6d00; --accent: #5b3fc4; --brand-text: #5b3fc4; --sky: #1d4ed8; --raised: #fff; }
   .nav { position: static; background: #fff; }
-  .tabs, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .bottom-nav, .toasts, .site-footer { display: none !important; }
+  nav, .nav-right .btn, .hero-actions, .report-actions, .btn, .dock, .drawer, .toasts, .site-footer, .ph, .choose, .pinfo { display: none !important; }
   .events { max-height: none; }
 
   .panel { break-inside: avoid; border: 1px solid var(--line); }

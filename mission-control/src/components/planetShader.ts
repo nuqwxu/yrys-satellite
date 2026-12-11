@@ -2,8 +2,8 @@
  * Процедурные планеты для фона страницы: один полноэкранный фрагментный шейдер (WebGL 1), рисуется один раз
  * при смене вкладки или размера окна. Текстур нет — поверхность строится из 3D-шума на сфере, поэтому швов нет.
  *
- * Геометрия: огромная сфера радиуса uR (CSS px), центр под холстом на uG + uR от его верха; видна только верхняя
- * «шапка» — край планеты. Ось вращения uAxis задаёт видимые широты, uSpin — долготу.
+ * Геометрия: сфера радиуса uR (CSS px), её верх на uG от верха холста, центр по горизонтали — uCx.
+ * Холст может показывать только верхнюю «шапку» планеты (первый экран) или шар целиком (карточки). Ось вращения uAxis задаёт видимые широты, uSpin — долготу.
  * Виды (uKind): 0 Земля, 1 Венера, 2 Марс, 3 Сатурн, 4 Нептун, 5 Уран, 6 Луна, 7 Юпитер.
  */
 export const PLANET_VERT = `
@@ -20,6 +20,7 @@ uniform vec2 uRes;
 uniform float uScale;
 uniform float uR;
 uniform float uG;
+uniform float uCx; // центр планеты по горизонтали, CSS px от левого края холста
 uniform int uKind;
 uniform float uSpin0; // поворот, при котором пятна стоят в точке uSpot
 uniform vec3 uAxis;
@@ -117,8 +118,7 @@ vec2 rot(vec2 v, float a) { float c = cos(a); float s = sin(a); return vec2(c * 
 
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uScale;
-  float W = uRes.x / uScale;
-  vec2 q = vec2(px.x - W * 0.5, (uG + uR) - px.y) / uR;
+  vec2 q = vec2(px.x - uCx, (uG + uR) - px.y) / uR;
   float d = length(q);
   float pxR = 1.0 / uR; // один CSS-пиксель в радиусах
   vec3 Ln = normalize(L);

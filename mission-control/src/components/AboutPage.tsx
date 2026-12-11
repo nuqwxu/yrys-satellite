@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useRef, type ReactNode } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { ABOUT } from '../content/about';
 import { PHOTOS, photoUrl } from '../content/photos';
 import type { Sim } from '../hooks/useSimulation';
@@ -11,7 +11,7 @@ import { Ascent } from './about/Ascent';
 import { BuildLog } from './about/BuildLog';
 import { Exploded } from './about/Exploded';
 import { StatCount } from './about/StatCount';
-import { HeroSat } from './Lazy';
+import { PageHero } from './PageHero';
 
 /** Текст с выделениями: [[слова]] в двойных скобках становятся акцентными. */
 function rich(text: string): ReactNode {
@@ -23,7 +23,7 @@ const scrollTo = (el: Element | null) => el?.scrollIntoView({ behavior: reducedM
 
 /**
  * «О проекте» — история полёта сверху вниз, экран за экраном:
- * первый экран → крупные цифры миссии → зачем летим → подъём → что внутри (→ фото, журнал сборки, когда появятся) → возвращение.
+ * первый экран (как у всех вкладок — PageHero, планета Земля) → крупные цифры миссии → зачем летим → подъём → что внутри (→ фото, журнал сборки, когда появятся) → возвращение.
  * Все тексты лежат в src/content/about.ts, фото — в src/content/photos.ts, цифры приходят из прогона симуляции (src/lib/flightFacts.ts).
  */
 export function AboutPage({ sim }: { sim: Sim }) {
@@ -31,7 +31,6 @@ export function AboutPage({ sim }: { sim: Sim }) {
   const c = ABOUT[lang];
   const facts = useMemo(() => flightFacts(sim.cfg), [sim.cfg]);
   const alt = facts ? fmt(facts.burstKm, 0, lang) : '—';
-  const stats = useRef<HTMLElement>(null);
   const inside = useRef<HTMLElement>(null);
   // кнопка не запускает полёт сама: она ведёт к плашке «Готовность к запуску» на вкладке «Полёт»
   const toBrief = () => { intent.showBrief = true; };
@@ -43,32 +42,30 @@ export function AboutPage({ sim }: { sim: Sim }) {
 
   return (
     <div className="page about">
-      <section className={`about-hero ${hero ? 'has-photo' : ''}`}>
-        {hero ? (
-          <img className="hero-photo" src={photoUrl(hero)} alt={hero[lang]} fetchPriority="high" />
-        ) : (
-          <div className="hero-art"><HeroSat engineRef={sim.engineRef} /></div>
-        )}
-        <div className="hero-copy wrap">
-          <p className="eyebrow rise">{c.earth.eyebrow}</p>
-          <h1 className="display rise" style={{ animationDelay: '0.08s' }}>{rich(fill(c.earth.phrase))}</h1>
-          <p className="hero-note rise" style={{ animationDelay: '0.2s' }}>{c.earth.note}</p>
-          <div className="hero-cta rise" style={{ animationDelay: '0.32s' }}>
-            <a className="btn primary big" href="#flight" onClick={toBrief}>
+      <PageHero
+        planet="earth" title="YRYS"
+        text={rich(fill(c.earth.phrase))}
+        actions={(
+          <>
+            <a className="btn pill solid" href="#flight" onClick={toBrief}>
               {c.earth.cta}
-              <ArrowRight size={18} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </a>
-            <button className="btn big" onClick={() => scrollTo(inside.current)}>{c.earth.more}</button>
-          </div>
-        </div>
-        <button className="scroll-cue" onClick={() => scrollTo(stats.current)}>
-          <span>{c.earth.hint}</span>
-          <ArrowDown size={16} aria-hidden="true" />
-        </button>
-      </section>
+            <button className="btn pill" onClick={() => scrollTo(inside.current)}>{c.earth.more}</button>
+          </>
+        )}
+      />
+      <p className="about-note wrap">{c.earth.note}</p>
+
+      {hero && (
+        <figure className="photo wide wrap reveal">
+          <img src={photoUrl(hero)} alt={hero[lang]} fetchPriority="high" />
+          <figcaption>{hero[lang]}</figcaption>
+        </figure>
+      )}
 
       {facts && (
-        <section ref={stats} className="about-stats wrap" aria-label={c.earth.eyebrow}>
+        <section className="about-stats wrap" aria-label={c.earth.eyebrow}>
           <dl>
             <div className="reveal">
               <dd><StatCount value={facts.burstKm} format={(v) => fmt(v, 0, lang)} /><small>{t('u.km')}</small></dd>

@@ -1,17 +1,19 @@
 import { flushSync } from 'react-dom';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import {
-  Activity, ClipboardCheck, Ellipsis, History, Info, Pause, Play, Radar, RotateCcw, Sigma, SkipForward, SlidersHorizontal, Usb, X,
-  type LucideIcon,
-} from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { ArrowRight, Menu, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react';
 import { AboutPage } from './components/AboutPage';
-import { PLANETS, TAB_PLANET } from './content/planets';
+import { ChooseSection } from './components/ChooseSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Logo } from './components/Logo';
+import { PageHero } from './components/PageHero';
+import { PlanetInfo } from './components/PlanetInfo';
 import { SpaceBackdrop } from './components/SpaceBackdrop';
+import { TAB_PLANET } from './content/planets';
+import { FLIGHT_GROUP, NAV, navOf, TABS, type Tab } from './content/sections';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
+import { intent } from './lib/intent';
 import { reducedMotion } from './lib/motion';
 import { readStored, writeStored } from './lib/storage';
 import type { Phase } from './sim/flight';
@@ -25,20 +27,15 @@ const ReportPage = lazy(() => import('./components/ReportPage').then((m) => ({ d
 const HistoryPage = lazy(() => import('./components/HistoryPage').then((m) => ({ default: m.HistoryPage })));
 const LivePage = lazy(() => import('./components/LivePage').then((m) => ({ default: m.LivePage })));
 
-const TABS = ['about', 'flight', 'systems', 'settings', 'models', 'report', 'history', 'live'] as const;
-type Tab = (typeof TABS)[number];
-const TAB_ICON: Record<Tab, LucideIcon> = {
-  about: Info, flight: Radar, systems: Activity, settings: SlidersHorizontal, models: Sigma, report: ClipboardCheck, history: History, live: Usb,
-};
-/** В нижней панели телефона помещаются четыре вкладки, остальные — под кнопкой «Ещё». */
-const MOBILE_MAIN: Tab[] = ['about', 'flight', 'systems', 'report'];
-const MOBILE_MORE: Tab[] = ['history', 'settings', 'models', 'live'];
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
 
 function tabFromHash(): Tab {
   const h = window.location.hash.replace(/^#\/?/, '');
   return (TABS as readonly string[]).includes(h) ? (h as Tab) : 'about';
 }
+
+const scrollToSel = (sel: string) =>
+  document.querySelector(sel)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (readStored('yrys.lang') === 'en' ? 'en' : 'ru'));
@@ -48,26 +45,24 @@ export function App() {
   // смена вкладки — плавный переход (View Transitions API там, где он есть); без него и при «уменьшении движения» — сразу
   const setTabState = useCallback((id: Tab) => {
     if (id === tabNow.current) return;
-    tabNow.current = id; // кнопка вкладки ещё и меняет адрес — второй вызов из hashchange должен стать пустым
+    tabNow.current = id; // ссылка ещё и меняет адрес — второй вызов из hashchange должен стать пустым
     // новая вкладка открывается с верха страницы; прокрутку делаем до отрисовки, чтобы «Полёт» мог сам прокрутить к плашке запуска
     const go = () => { window.scrollTo({ top: 0 }); flushSync(() => setTabRaw(id)); };
     if (typeof document.startViewTransition === 'function' && !reducedMotion()) document.startViewTransition(go).ready.catch(() => {});
     else go();
   }, []);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const sim = useSimulation();
   const ctx = useMemo(() => ({ lang, t: makeT(lang) }), [lang]);
   const { t } = ctx;
   const { engine, running } = sim;
   const phase = engine.phase;
   const phaseIdx = PHASES.indexOf(phase);
-  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [scrolled, setScrolled] = useState(false);
-  const [ind, setInd] = useState<{ left: number; width: number } | null>(null);
   const [main, setMain] = useState<HTMLElement | null>(null);
   useScrollReveal(main);
 
-  // шапка становится компактнее, когда страница прокручена
+  // шапка становится плотной, когда страница прокручена
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -80,76 +75,74 @@ export function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // выбранная вкладка живёт в адресе: #about, #flight, #report…
+  // выбранная вкладка живёт в адресе: #about, #flight, #report… Ссылки — обычные <a href="#…">, переход ловим здесь
   useEffect(() => {
-    const onHash = () => setTabState(tabFromHash());
+    const onHash = () => { setMenuOpen(false); setTabState(tabFromHash()); };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-  const setTab = useCallback((id: Tab) => {
-    setMoreOpen(false);
-    setTabState(id);
-    if (window.location.hash !== `#${id}`) window.location.hash = id;
   }, [setTabState]);
 
-  const onTabKey = (e: KeyboardEvent<HTMLElement>) => {
-    const i = TABS.indexOf(tab);
-    let next = -1;
-    if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = TABS.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    setTab(TABS[next]);
-    tabRefs.current[TABS[next]]?.focus();
-  };
+  // открытое меню на телефоне закрывается клавишей Esc
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const faultCount = Object.values(engine.faults).filter(Boolean).length;
-
-  // подложка активной вкладки: измеряем кнопку и двигаем подложку к ней
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = tabRefs.current[tab];
-      if (el && el.offsetWidth > 0) setInd({ left: el.offsetLeft, width: el.offsetWidth });
-      // если вкладки не помещаются в шапку, выбранная прокручивается в видимую часть
-      const bar = el?.parentElement;
-      if (el && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2;
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    for (const id of TABS) { const el = tabRefs.current[id]; if (el) ro.observe(el); }
-    return () => ro.disconnect();
-  }, [tab, lang, faultCount]);
   const isAbout = tab === 'about';
+  const inFlight = FLIGHT_GROUP.includes(tab);
+  const planet = TAB_PLANET[tab];
   const canStart = !engine.finished && sim.prediction.canFly;
   const primaryLabel = running ? t('ctl.pause') : phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume');
   const onPrimary = running ? sim.pause : sim.start;
 
+  // «Запустить» в шапке: ведёт к плашке «Готовность к запуску» на «Полёте» (сам полёт не запускает)
+  const goLaunch = (e: MouseEvent) => {
+    setMenuOpen(false);
+    if (tab !== 'flight') { intent.showBrief = true; return; }
+    e.preventDefault();
+    const el = document.querySelector<HTMLElement>('.p-brief') ?? document.querySelector<HTMLElement>('.ctl');
+    el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  };
+
+  // кнопки первого экрана вкладок пульта
+  const nextTab = inFlight ? FLIGHT_GROUP[(FLIGHT_GROUP.indexOf(tab) + 1) % FLIGHT_GROUP.length] : 'flight';
+  const heroActions = (
+    <>
+      <button className="btn pill solid" onClick={() => scrollToSel(tab === 'models' ? '#content' : '.ctl')}>
+        {tab === 'flight' ? t('hero.toConsole') : t('hero.open')}
+      </button>
+      {tab === 'flight' ? (
+        <button className="btn pill" onClick={() => scrollToSel('#sections')}>{t('hero.sections')}</button>
+      ) : (
+        <a className="btn pill" href={`#${nextTab}`}>
+          {inFlight ? t('hero.next') : t('hero.toFlight')}
+          <ArrowRight size={16} aria-hidden="true" />
+        </a>
+      )}
+    </>
+  );
+
+  const navLinks = NAV.map((id) => (
+    <a key={id} href={`#${id}`} className={navOf(tab) === id ? 'on' : ''} aria-current={navOf(tab) === id ? 'page' : undefined}>
+      {t(`tab.short.${id}` as Key)}
+      {id === 'flight' && faultCount > 0 && <span className="pill">{faultCount}</span>}
+    </a>
+  ));
+
   return (
     <LangContext.Provider value={ctx}>
-      <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${scrolled ? 'is-scrolled' : ''}`}>
+      <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${scrolled ? 'is-scrolled' : ''} ${menuOpen ? 'menu-open' : ''}`}>
         <SpaceBackdrop page={tab} />
         <header className="nav">
-          <a className="brand" href="#about" onClick={(e) => { e.preventDefault(); setTab('about'); }} aria-label="YRYS Mission Control">
+          <a className="brand" href="#about" aria-label="YRYS Mission Control">
             <Logo />
           </a>
-          <div className="tabs" role="tablist" aria-label="YRYS Mission Control" onKeyDown={onTabKey}>
-            {ind && <span className="tab-ind" aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, width: ind.width }} />}
-            {TABS.map((id) => (
-              <button
-                key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="tabpanel"
-                tabIndex={tab === id ? 0 : -1} className={tab === id ? 'on' : ''}
-                ref={(el) => { tabRefs.current[id] = el; }} onClick={() => setTab(id)}
-              >
-                {t(`tab.${id}` as Key)}
-                {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
-              </button>
-            ))}
-          </div>
+          <nav className="nav-links" aria-label={t('nav.main')}>{navLinks}</nav>
           <div className="nav-right">
-            {!isAbout && (
+            {!isAbout && tab !== 'models' && (
               <div className="nav-clock" aria-hidden="true">
                 <b>T+{fmtTime(engine.t)}</b>
                 <span>{t(`phase.short.${phase}` as Key)}</span>
@@ -159,12 +152,28 @@ export function App() {
             <button className="btn quiet lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
               {t('lang.switch')}
             </button>
+            <a className="btn pill nav-cta" href="#flight" onClick={goLaunch}>{t('nav.launch')}</a>
+            <button className="btn icon burger" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="menu" aria-label={menuOpen ? t('nav.close') : t('nav.menu')}>
+              {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+            </button>
           </div>
         </header>
 
-        {!isAbout && (
+        {/* ——— телефон: выезжающее меню, как в макете ——— */}
+        <div className="drawer-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
+        <nav id="menu" className="drawer" aria-label={t('nav.main')} aria-hidden={!menuOpen} inert={!menuOpen}>
+          <Logo />
+          <div className="drawer-links">{navLinks}</div>
+          <a className="btn pill" href="#flight" onClick={goLaunch}>{t('nav.launch')}</a>
+        </nav>
+
+        {isAbout ? null : (
+          <PageHero key={tab} planet={planet} title={t(`hero.${tab}.title` as Key)} text={t(`hero.${tab}.text` as Key)} actions={heroActions} />
+        )}
+
+        {!isAbout && tab !== 'models' && (
           <>
-            <section className="hero" aria-label={t('ctl.time')}>
+            <section className="hero ctl" aria-label={t('ctl.time')}>
               <div className="clock">
                 <span>{t(`phase.${phase}` as Key)}</span>
                 <b>T+{fmtTime(engine.t)}</b>
@@ -194,7 +203,7 @@ export function App() {
           </>
         )}
 
-        <main ref={setMain} id="tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        <main ref={setMain} id="content">
           <ErrorBoundary key={tab}>
             <Suspense fallback={<div className="page-skeleton" aria-busy="true" aria-label={t('loading')}><div className="skeleton" /><div className="skeleton" /></div>}>
               {tab === 'about' && <AboutPage sim={sim} />}
@@ -209,23 +218,25 @@ export function App() {
           </ErrorBoundary>
         </main>
 
+        {/* разделы полёта открываются только отсюда: внизу «Полёта» и каждого его раздела */}
+        {inFlight && <ChooseSection tab={tab} id="sections" />}
+
+        <PlanetInfo key={planet} planet={planet} />
+
         <footer className="site-footer">
           <div className="foot-about">
             <Logo />
             <p>{t('foot.what')}</p>
-            {/* под подвалом видна планета вкладки — объясняем, почему именно она */}
-            <p className="planet-note"><b>{PLANETS[TAB_PLANET[tab]][lang].name}</b> · {PLANETS[TAB_PLANET[tab]][lang].why}</p>
           </div>
           <nav className="foot-links" aria-label={t('foot.nav')}>
             <a href="#models">{t('foot.models')}</a>
-            <a href="#report">{t('foot.report')}</a>
             <a href="https://github.com/nuqwxu/yrys-satellite" target="_blank" rel="noreferrer">{t('foot.code')}</a>
-            <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>{t('foot.top')} ↑</button>
+            <button onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}>{t('foot.top')} ↑</button>
           </nav>
         </footer>
 
-        {/* ——— телефон: управление полётом и нижняя навигация ——— */}
-        {!isAbout && (
+        {/* ——— телефон: закреплённое управление полётом ——— */}
+        {!isAbout && tab !== 'models' && (
           <div className="dock">
             <button className="btn primary dock-main" onClick={onPrimary} disabled={!running && !canStart}>
               {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
@@ -238,37 +249,6 @@ export function App() {
             </select>
           </div>
         )}
-        {moreOpen && (
-          <div className="more-sheet" role="menu">
-            {MOBILE_MORE.map((id) => {
-              const Icon = TAB_ICON[id];
-              return (
-                <button key={id} role="menuitem" className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-                  <Icon size={20} aria-hidden="true" />
-                  {t(`tab.${id}` as Key)}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <nav className="bottom-nav" aria-label="YRYS Mission Control">
-          {MOBILE_MAIN.map((id) => {
-            const Icon = TAB_ICON[id];
-            return (
-              <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
-                <span className="bn-icon">
-                  <Icon size={22} aria-hidden="true" />
-                  {id === 'systems' && faultCount > 0 && <span className="pill">{faultCount}</span>}
-                </span>
-                {t(`tab.short.${id}` as Key)}
-              </button>
-            );
-          })}
-          <button className={MOBILE_MORE.includes(tab) || moreOpen ? 'on' : ''} aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
-            <span className="bn-icon">{moreOpen ? <X size={22} aria-hidden="true" /> : <Ellipsis size={22} aria-hidden="true" />}</span>
-            {t('tab.more')}
-          </button>
-        </nav>
 
         <Toasts sim={sim} />
       </div>
