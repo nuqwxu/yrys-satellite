@@ -1409,3 +1409,17 @@ mark { background: none; color: var(--accent); }
   .panel { break-inside: avoid; border: 1px solid var(--line); }
   [data-rv] { opacity: 1 !important; translate: none !important; scale: none !important; }
 }
+
+/* ——— шапка: одинаковые отступы ———
+   Между всеми элементами справа — один и тот же видимый зазор (16 px на компьютере, 12 px на телефоне).
+   У «EN» и меню-гамбургера прозрачный фон, поэтому их внутренние поля съедаются отрицательными отступами:
+   зазор считается от видимого текста и значка, а не от невидимой рамки кнопки. */
+.nav-right { gap: 16px; }
+.nav-right .btn.lang { padding-inline: 6px; margin-inline: -6px; min-width: 0; }
+/* у стрелки «Полёта» прозрачные поля справа: без поправки зазор до «Моделей» на глаз шире, чем от «Проекта» до «Полёта» */
+.nav-links .fmenu-drop { margin-right: -6px; }
+.nav-right .nav-cta { margin-left: 0; } /* у общего правила кнопок был отступ слева 8 px — из-за него перед «Запустить» зазор был шире */
+@media (max-width: 760px) {
+  .nav-right { gap: 12px; }
+  .burger { margin-right: -11px; margin-left: -11px; } /* значок 22 px в кнопке 44 px: видимая часть совпадает с краем страницы */
+}
