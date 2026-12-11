@@ -19,13 +19,34 @@ import { readStored, writeStored } from './lib/storage';
 import type { Phase } from './sim/flight';
 
 // Вкладки пульта грузятся отдельными чанками: стартовая страница («О проекте») не тянет Three.js, Leaflet и Recharts.
-const FlightPage = lazy(() => import('./components/FlightPage').then((m) => ({ default: m.FlightPage })));
-const SystemsPage = lazy(() => import('./components/SystemsPage').then((m) => ({ default: m.SystemsPage })));
-const SettingsPage = lazy(() => import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })));
-const ModelsPage = lazy(() => import('./components/ModelsPage').then((m) => ({ default: m.ModelsPage })));
-const ReportPage = lazy(() => import('./components/ReportPage').then((m) => ({ default: m.ReportPage })));
-const HistoryPage = lazy(() => import('./components/HistoryPage').then((m) => ({ default: m.HistoryPage })));
-const LivePage = lazy(() => import('./components/LivePage').then((m) => ({ default: m.LivePage })));
+// Пока посетитель читает первую страницу, чанки вкладок подгружаются в фоне (см. useEffect ниже),
+// поэтому при переходе не мелькает заготовка загрузки.
+const PAGE_LOADERS = {
+  flight: () => import('./components/FlightPage'),
+  systems: () => import('./components/SystemsPage'),
+  settings: () => import('./components/SettingsPage'),
+  models: () => import('./components/ModelsPage'),
+  report: () => import('./components/ReportPage'),
+  history: () => import('./components/HistoryPage'),
+  live: () => import('./components/LivePage'),
+};
+const FlightPage = lazy(() => PAGE_LOADERS.flight().then((m) => ({ default: m.FlightPage })));
+const SystemsPage = lazy(() => PAGE_LOADERS.systems().then((m) => ({ default: m.SystemsPage })));
+const SettingsPage = lazy(() => PAGE_LOADERS.settings().then((m) => ({ default: m.SettingsPage })));
+const ModelsPage = lazy(() => PAGE_LOADERS.models().then((m) => ({ default: m.ModelsPage })));
+const ReportPage = lazy(() => PAGE_LOADERS.report().then((m) => ({ default: m.ReportPage })));
+const HistoryPage = lazy(() => PAGE_LOADERS.history().then((m) => ({ default: m.HistoryPage })));
+const LivePage = lazy(() => PAGE_LOADERS.live().then((m) => ({ default: m.LivePage })));
+
+/** Ждём, пока новая вкладка догрузится (исчезнет заготовка), но не дольше 1,5 с — только тогда снимаем «новый кадр» перехода. */
+const pageSettled = () => new Promise<void>((resolve) => {
+  const t0 = performance.now();
+  const tick = () => {
+    if (!document.querySelector('.page-skeleton') || performance.now() - t0 > 1500) resolve();
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
 
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
 
@@ -48,8 +69,9 @@ export function App() {
     tabNow.current = id; // ссылка ещё и меняет адрес — второй вызов из hashchange должен стать пустым
     // новая вкладка открывается с верха страницы; прокрутку делаем до отрисовки, чтобы «Полёт» мог сам прокрутить к плашке запуска
     const go = () => { window.scrollTo({ top: 0 }); flushSync(() => setTabRaw(id)); };
-    if (typeof document.startViewTransition === 'function' && !reducedMotion()) document.startViewTransition(go).ready.catch(() => {});
-    else go();
+    if (typeof document.startViewTransition === 'function' && !reducedMotion()) {
+      document.startViewTransition(async () => { go(); await pageSettled(); }).ready.catch(() => {});
+    } else go();
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const sim = useSimulation();
@@ -61,6 +83,15 @@ export function App() {
   const [scrolled, setScrolled] = useState(false);
   const [main, setMain] = useState<HTMLElement | null>(null);
   useScrollReveal(main);
+
+  // фоновая подгрузка вкладок, когда браузер свободен
+  useEffect(() => {
+    const load = () => Object.values(PAGE_LOADERS).forEach((f) => f().catch(() => {}));
+    // в Safari requestIdleCallback нет — там просто через пару секунд
+    if (typeof window.requestIdleCallback !== 'function') { const id = setTimeout(load, 2500); return () => clearTimeout(id); }
+    const id = window.requestIdleCallback(load, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }, []);
 
   // шапка становится плотной, когда страница прокручена
   useEffect(() => {
@@ -168,7 +199,7 @@ export function App() {
         </nav>
 
         {isAbout ? null : (
-          <PageHero key={tab} planet={planet} title={t(`hero.${tab}.title` as Key)} text={t(`hero.${tab}.text` as Key)} actions={heroActions} />
+          <PageHero planet={planet} title={t(`hero.${tab}.title` as Key)} text={t(`hero.${tab}.text` as Key)} actions={heroActions} />
         )}
 
         {!isAbout && tab !== 'models' && (

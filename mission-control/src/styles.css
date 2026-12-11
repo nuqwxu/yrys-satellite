@@ -13,7 +13,7 @@
 @property --th-deep { syntax: '<color>'; inherits: true; initial-value: #070d24; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #a9c6ff; }
 :root {
-  transition: --th-top 0.6s ease, --th-mid 0.6s ease, --th-deep 0.6s ease, --accent 0.6s ease;
+  transition: --th-top 0.8s ease, --th-mid 0.8s ease, --th-deep 0.8s ease, --accent 0.8s ease;
   --bg: var(--th-deep); /* самый тёмный цвет темы: подложки точек, щели */
   --panel: rgba(0, 0, 0, 0.22);
   --panel-2: rgba(255, 255, 255, 0.07); /* вложенные блоки, поля ввода, неактивные кнопки */
@@ -1105,10 +1105,18 @@ mark { background: none; color: var(--accent); }
 
 /* ——— переходы между вкладками (View Transitions API): шапка стоит, страница сменяется плавно ——— */
 .nav { view-transition-name: site-nav; }
-::view-transition-old(root) { animation: vt-out 0.2s ease both; }
-::view-transition-new(root) { animation: vt-in 0.45s var(--ease-out) both; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(16px); } }
+/* старая страница и новая плавно перетекают одна в другую (наложение, а не «погасло — зажглось») */
+::view-transition-old(root) { animation: vt-out 0.45s cubic-bezier(0.4, 0, 0.2, 1) both; }
+::view-transition-new(root) { animation: vt-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.99); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+/* планета первого экрана уходит вниз, новая поднимается из-за горизонта */
+.ph-planet { view-transition-name: hero-planet; }
+::view-transition-group(hero-planet) { animation-duration: 0.9s; }
+::view-transition-old(hero-planet) { animation: planet-out 0.5s cubic-bezier(0.5, 0, 0.75, 0) both; }
+::view-transition-new(hero-planet) { animation: planet-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
+@keyframes planet-out { to { opacity: 0; transform: translateY(80px); } }
+@keyframes planet-in { from { opacity: 0; transform: translateY(120px); } }
 @supports (view-transition-name: none) { .page { animation: none; } }
 
 @media (max-width: 1150px) {

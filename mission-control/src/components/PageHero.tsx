@@ -18,7 +18,7 @@ export function PageHero({ title, ghost = title, text, actions, planet }: {
       <div className="ph-planet" aria-hidden="true">
         <PlanetCanvas planet={planet} />
       </div>
-      <div className="ph-copy">
+      <div className="ph-copy" key={title /* новый текст — заново плавно поднимается */}>
         <span className="ph-ghost" aria-hidden="true">{ghost}</span>
         <h1 className="ph-title rise">{title}</h1>
         <p className="ph-text rise" style={{ animationDelay: '0.1s' }}>{text}</p>
