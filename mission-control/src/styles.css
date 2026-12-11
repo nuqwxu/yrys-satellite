@@ -1109,9 +1109,12 @@ mark { background: none; color: var(--accent); }
 ::view-transition-new(root) { animation: vt-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes vt-out { to { opacity: 0; transform: scale(0.99); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
-/* планета первого экрана уходит вниз, новая поднимается из-за горизонта */
+/* планета первого экрана уходит вниз, новая поднимается из-за горизонта — на месте, без перелёта между позициями.
+   Если страница была прокручена (класс vt-scrolled на <html>, ставит App.tsx), старой планеты на экране не было:
+   тогда отдельной анимации нет, планета проявляется вместе со всей страницей */
 .ph-planet { view-transition-name: hero-planet; }
-::view-transition-group(hero-planet) { animation-duration: 0.9s; }
+.vt-scrolled .ph-planet { view-transition-name: none; }
+::view-transition-group(hero-planet) { animation: none; }
 ::view-transition-old(hero-planet) { animation: planet-out 0.5s cubic-bezier(0.5, 0, 0.75, 0) both; }
 ::view-transition-new(hero-planet) { animation: planet-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
 @keyframes planet-out { to { opacity: 0; transform: translateY(80px); } }

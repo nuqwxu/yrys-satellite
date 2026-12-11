@@ -74,8 +74,12 @@ export function App() {
     // пока идёт подготовка перехода, браузер кадры не рисует, и любое ожидание внутри выглядит как зависание
     const start = () => {
       if (wanted.current !== id) return; // пока грузилось, выбрали другую вкладку
+      // первый экран прокручен больше чем наполовину — планета не участвует в переходе отдельно (см. styles.css)
+      const root = document.documentElement;
+      root.classList.toggle('vt-scrolled', window.scrollY > window.innerHeight * 0.4);
       const vt = document.startViewTransition(async () => { go(); await pageSettled(); });
       setTransition(vt.finished);
+      vt.finished.finally(() => root.classList.remove('vt-scrolled')).catch(() => {});
       vt.ready.catch(() => {});
     };
     const pre = PAGES[id]?.preload();
