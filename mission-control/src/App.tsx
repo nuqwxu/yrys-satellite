@@ -15,7 +15,6 @@ import { FLIGHT_GROUP, NAV, navOf, TABS, type Tab } from './content/sections';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
-import { intent } from './lib/intent';
 import { lazyPage, setTransition } from './lib/lazyPage';
 import { reducedMotion } from './lib/motion';
 import { readStored, writeStored } from './lib/storage';
@@ -144,13 +143,12 @@ export function App() {
   const primaryLabel = running ? t('ctl.pause') : phase === 'prelaunch' ? t('ctl.start') : t('ctl.resume');
   const onPrimary = running ? sim.pause : sim.start;
 
-  // «Запустить» в шапке: ведёт к плашке «Готовность к запуску» на «Полёте» (сам полёт не запускает)
+  // «Запустить» в шапке: открывает «Полёт» с самого верха (сам полёт не запускает); если уже там — поднимает наверх
   const goLaunch = (e: MouseEvent) => {
     setMenuOpen(false);
-    if (tab !== 'flight') { intent.showBrief = true; return; }
+    if (tab !== 'flight') return;
     e.preventDefault();
-    const el = document.querySelector<HTMLElement>('.p-brief') ?? document.querySelector<HTMLElement>('.ctl');
-    el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   };
 
   // кнопки первого экрана вкладок пульта
@@ -219,7 +217,7 @@ export function App() {
             planet={planet} title="YRYS" text={<AboutHeroText sim={sim} />}
             actions={(
               <>
-                <a className="btn pill solid" href="#flight" onClick={() => { intent.showBrief = true; }}>
+                <a className="btn pill solid" href="#flight">
                   {ABOUT[lang].earth.cta}
                   <ArrowRight size={16} aria-hidden="true" />
                 </a>

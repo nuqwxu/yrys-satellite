@@ -5,7 +5,6 @@ import { PHOTOS, photoUrl } from '../content/photos';
 import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtTime, useT } from '../i18n';
 import { flightFacts } from '../lib/flightFacts';
-import { intent } from '../lib/intent';
 import { Ascent } from './about/Ascent';
 import { BuildLog } from './about/BuildLog';
 import { Exploded } from './about/Exploded';
@@ -37,7 +36,6 @@ export function AboutPage({ sim }: { sim: Sim }) {
   const alt = facts ? fmt(facts.burstKm, 0, lang) : '—';
   const inside = useRef<HTMLElement>(null);
   // кнопка не запускает полёт сама: она ведёт к плашке «Готовность к запуску» на вкладке «Полёт»
-  const toBrief = () => { intent.showBrief = true; };
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => (k === 'alt' ? alt : k === 'land' && facts ? fmt(facts.landingSpeed, 1, lang) : '—'));
   const partCount = Object.keys(c.inside.parts).length;
   const hero = PHOTOS.hero.src ? PHOTOS.hero : null;
@@ -119,7 +117,7 @@ export function AboutPage({ sim }: { sim: Sim }) {
         <p className="eyebrow reveal">{c.landing.eyebrow}</p>
         <p className="statement reveal">{rich(fill(c.landing.text))}</p>
         <div className="hero-cta reveal">
-          <a className="btn primary big" href="#flight" onClick={toBrief}>
+          <a className="btn primary big" href="#flight">
             {c.landing.cta}
             <ArrowRight size={18} aria-hidden="true" />
           </a>

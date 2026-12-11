@@ -785,9 +785,6 @@ mark { background: none; color: var(--accent); }
 .foot-links { display: flex; gap: var(--s-2) var(--s-5); flex-wrap: wrap; }
 .foot-links a, .foot-links button { color: #fff; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 3px; }
 .foot-links a:hover, .foot-links button:hover { text-decoration-color: #fff; }
-/* плашка запуска, к которой привела кнопка с первой страницы */
-.p-brief.attn { animation: attn 1.6s ease-out; }
-@keyframes attn { 0%, 40% { border-color: var(--accent); background: var(--raised); } 100% { border-color: var(--line); background: var(--panel); } }
 
 @media (max-width: 760px) {
   .wrap { padding-left: var(--s-4); padding-right: var(--s-4); }
@@ -894,9 +891,6 @@ mark { background: none; color: var(--accent); }
 .flight > .panel, .settings > .forecast, .breakit { background: none; border: 0; border-radius: 0; padding: 0; margin-right: 0; }
 .flight > :is(.p-scene, .p-map, .p-brief) > h2 { color: var(--text-3); font-size: var(--fs-1); font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
 .p-brief > h2 + .lead { font-size: var(--fs-4); color: var(--text); letter-spacing: 0; }
-.p-brief.attn { animation: none; }
-.p-brief.attn .btn.primary { animation: attn-btn 1.6s ease-out; }
-@keyframes attn-btn { 0%, 30% { outline: 3px solid #fff; outline-offset: 4px; } 100% { outline: 3px solid transparent; outline-offset: 10px; } }
 /* прогноз в настройках: закреплённая плашка в рамке. Фон непрозрачный, а тень сверху закрывает щель под шапкой,
    поэтому поля, которые прокручиваются под ней, не просвечивают и не смешиваются с текстом */
 .page.settings > .panel.forecast {

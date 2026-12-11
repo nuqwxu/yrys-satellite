@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import {
   BatteryMedium, ChartLine, Cpu, Droplets, Gauge, MapPin, Mountain, MoveUp, MoveVertical, Play, Radio, Ruler, Sparkles,
   Thermometer, Umbrella,
 } from 'lucide-react';
 import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtTime, useT } from '../i18n';
-import { intent } from '../lib/intent';
 import { rssiPhrase } from '../lib/plain';
 import { chartRows, gpsSpeeds, lostPoints, trackPoints } from '../sim/series';
 import { FLAG } from '../telemetry/protocol';
@@ -21,17 +20,6 @@ export function FlightPage({ sim }: { sim: Sim }) {
   const last = engine.last;
   const started = engine.phase !== 'prelaunch';
 
-  // пришли по кнопке «Запустить полёт» с первой страницы: показываем и подсвечиваем плашку запуска
-  const brief = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!intent.showBrief) return;
-    intent.showBrief = false;
-    const el = brief.current;
-    if (!el) return;
-    el.classList.add('attn');
-    el.scrollIntoView({ block: 'center' });
-    el.querySelector<HTMLButtonElement>('.btn.primary')?.focus({ preventScroll: true });
-  }, []);
 
   const rows = useMemo(() => chartRows(engine.log), [engine, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const mapData: MapData = useMemo(
@@ -108,7 +96,7 @@ export function FlightPage({ sim }: { sim: Sim }) {
           </div>
         </section>
       ) : (
-        <section className="panel p-brief" ref={brief}>
+        <section className="panel p-brief">
           <h2>{t('brief.title')}</h2>
           <p className="lead">{t('brief.lead')}</p>
           <button className="btn primary big" onClick={sim.start} disabled={!prediction.canFly}>
