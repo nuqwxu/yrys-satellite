@@ -35,7 +35,9 @@ export function Tile({ icon: Icon, label, value, digits = 0, suffix = '', unit, 
     const now = performance.now();
     if (now - lastFlash.current < 900 || reducedMotion()) return;
     lastFlash.current = now;
-    valueRef.current?.animate?.([{ color: '#b9a2fc', textShadow: '0 0 14px rgba(167, 139, 250, 0.85)', offset: 0 }], { duration: 650, easing: 'ease-out' });
+    // вспышка — в цвете планеты текущей страницы (--accent), а не в постоянном сиреневом из старого оформления
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#fff';
+    valueRef.current?.animate?.([{ color: accent, textShadow: `0 0 14px color-mix(in srgb, ${accent} 70%, transparent)`, offset: 0 }], { duration: 650, easing: 'ease-out' });
   }, [target]);
   return (
     <div className={`tile ${tone ?? ''}`}>
