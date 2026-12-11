@@ -1,10 +1,11 @@
 import { flushSync } from 'react-dom';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight, Menu, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react';
 import { AboutHeroText, AboutPage } from './components/AboutPage';
 import { ABOUT } from './content/about';
 import { ChooseSection } from './components/ChooseSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { preloadHeavy } from './components/Lazy';
 import { Logo } from './components/Logo';
 import { PageHero } from './components/PageHero';
 import { PlanetInfo } from './components/PlanetInfo';
@@ -15,38 +16,37 @@ import { useScrollReveal } from './hooks/useScrollReveal';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
 import { intent } from './lib/intent';
+import { lazyPage, setTransition } from './lib/lazyPage';
 import { reducedMotion } from './lib/motion';
 import { readStored, writeStored } from './lib/storage';
 import type { Phase } from './sim/flight';
 
 // Вкладки пульта грузятся отдельными чанками: стартовая страница («О проекте») не тянет Three.js, Leaflet и Recharts.
 // Пока посетитель читает первую страницу, чанки вкладок подгружаются в фоне (см. useEffect ниже),
-// поэтому при переходе не мелькает заготовка загрузки.
-const PAGE_LOADERS = {
-  flight: () => import('./components/FlightPage'),
-  systems: () => import('./components/SystemsPage'),
-  settings: () => import('./components/SettingsPage'),
-  models: () => import('./components/ModelsPage'),
-  report: () => import('./components/ReportPage'),
-  history: () => import('./components/HistoryPage'),
-  live: () => import('./components/LivePage'),
+// а переход на вкладку начинается, только когда её код уже загружен, — без заготовки и без паузы.
+const FlightPage = lazyPage(() => import('./components/FlightPage').then((m) => m.FlightPage));
+const SystemsPage = lazyPage(() => import('./components/SystemsPage').then((m) => m.SystemsPage));
+const SettingsPage = lazyPage(() => import('./components/SettingsPage').then((m) => m.SettingsPage));
+const ModelsPage = lazyPage(() => import('./components/ModelsPage').then((m) => m.ModelsPage));
+const ReportPage = lazyPage(() => import('./components/ReportPage').then((m) => m.ReportPage));
+const HistoryPage = lazyPage(() => import('./components/HistoryPage').then((m) => m.HistoryPage));
+const LivePage = lazyPage(() => import('./components/LivePage').then((m) => m.LivePage));
+const PAGES: Partial<Record<Tab, { preload: () => Promise<unknown> }>> = {
+  flight: FlightPage, systems: SystemsPage, settings: SettingsPage, models: ModelsPage, report: ReportPage, history: HistoryPage, live: LivePage,
 };
-const FlightPage = lazy(() => PAGE_LOADERS.flight().then((m) => ({ default: m.FlightPage })));
-const SystemsPage = lazy(() => PAGE_LOADERS.systems().then((m) => ({ default: m.SystemsPage })));
-const SettingsPage = lazy(() => PAGE_LOADERS.settings().then((m) => ({ default: m.SettingsPage })));
-const ModelsPage = lazy(() => PAGE_LOADERS.models().then((m) => ({ default: m.ModelsPage })));
-const ReportPage = lazy(() => PAGE_LOADERS.report().then((m) => ({ default: m.ReportPage })));
-const HistoryPage = lazy(() => PAGE_LOADERS.history().then((m) => ({ default: m.HistoryPage })));
-const LivePage = lazy(() => PAGE_LOADERS.live().then((m) => ({ default: m.LivePage })));
 
-/** Ждём, пока новая вкладка догрузится (исчезнет заготовка), но не дольше 1,5 с — только тогда снимаем «новый кадр» перехода. */
+/**
+ * Ждём, пока новая вкладка догрузится (исчезнет заготовка), но не дольше 0,6 с — только тогда снимаем «новый кадр» перехода.
+ * Проверяем таймером, а не requestAnimationFrame: пока идёт подготовка перехода, браузер кадры не рисует,
+ * и rAF не срабатывает — переход замирал до встроенного тайм-аута в 4 секунды.
+ */
 const pageSettled = () => new Promise<void>((resolve) => {
   const t0 = performance.now();
   const tick = () => {
-    if (!document.querySelector('.page-skeleton') || performance.now() - t0 > 1500) resolve();
-    else requestAnimationFrame(tick);
+    if (!document.querySelector('.page-skeleton') || performance.now() - t0 > 600) resolve();
+    else setTimeout(tick, 16);
   };
-  requestAnimationFrame(tick);
+  tick();
 });
 
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
@@ -62,17 +62,24 @@ const scrollToSel = (sel: string) =>
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (readStored('yrys.lang') === 'en' ? 'en' : 'ru'));
   const [tab, setTabRaw] = useState<Tab>(tabFromHash);
-  const tabNow = useRef(tab);
-  tabNow.current = tab;
   // смена вкладки — плавный переход (View Transitions API там, где он есть); без него и при «уменьшении движения» — сразу
+  const wanted = useRef<Tab>(tab); // последняя запрошенная вкладка: пока её код грузится, могут выбрать другую
   const setTabState = useCallback((id: Tab) => {
-    if (id === tabNow.current) return;
-    tabNow.current = id; // ссылка ещё и меняет адрес — второй вызов из hashchange должен стать пустым
+    if (id === wanted.current) return;
+    wanted.current = id;
     // новая вкладка открывается с верха страницы; прокрутку делаем до отрисовки, чтобы «Полёт» мог сам прокрутить к плашке запуска
     const go = () => { window.scrollTo({ top: 0 }); flushSync(() => setTabRaw(id)); };
-    if (typeof document.startViewTransition === 'function' && !reducedMotion()) {
-      document.startViewTransition(async () => { go(); await pageSettled(); }).ready.catch(() => {});
-    } else go();
+    if (typeof document.startViewTransition !== 'function' || reducedMotion()) { go(); return; }
+    // сначала догружаем код вкладки (старая страница пока живая), потом запускаем анимацию —
+    // пока идёт подготовка перехода, браузер кадры не рисует, и любое ожидание внутри выглядит как зависание
+    const start = () => {
+      if (wanted.current !== id) return; // пока грузилось, выбрали другую вкладку
+      const vt = document.startViewTransition(async () => { go(); await pageSettled(); });
+      setTransition(vt.finished);
+      vt.ready.catch(() => {});
+    };
+    const pre = PAGES[id]?.preload();
+    if (pre) pre.then(start, start); else start();
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const sim = useSimulation();
@@ -87,7 +94,10 @@ export function App() {
 
   // фоновая подгрузка вкладок, когда браузер свободен
   useEffect(() => {
-    const load = () => Object.values(PAGE_LOADERS).forEach((f) => f().catch(() => {}));
+    const load = () => {
+      Object.values(PAGES).forEach((pg) => pg.preload().catch(() => {}));
+      preloadHeavy().catch(() => {});
+    };
     // в Safari requestIdleCallback нет — там просто через пару секунд
     if (typeof window.requestIdleCallback !== 'function') { const id = setTimeout(load, 2500); return () => clearTimeout(id); }
     const id = window.requestIdleCallback(load, { timeout: 4000 });

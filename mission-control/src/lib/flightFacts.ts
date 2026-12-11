@@ -19,9 +19,19 @@ export interface FlightFacts {
 
 /**
  * Прогоняет полёт целиком с текущими настройками (без неисправностей) и собирает из журнала нужные числа.
- * Прогон занимает несколько миллисекунд; модели не меняются — это тот же SimEngine, что и на пульте.
+ * Модели не меняются — это тот же SimEngine, что и на пульте.
  */
 export function flightFacts(cfg: MissionConfig): FlightFacts | null {
+  // результат запоминаем для этих настроек: «О проекте» открывается снова и снова, а прогон — около сотни миллисекунд,
+  // и он приходился ровно на начало анимации перехода
+  if (cache.has(cfg)) return cache.get(cfg)!;
+  const facts = compute(cfg);
+  cache.set(cfg, facts);
+  return facts;
+}
+const cache = new WeakMap<MissionConfig, FlightFacts | null>();
+
+function compute(cfg: MissionConfig): FlightFacts | null {
   const engine = new SimEngine(cfg);
   engine.runToEnd();
   const c = engine.counters;
