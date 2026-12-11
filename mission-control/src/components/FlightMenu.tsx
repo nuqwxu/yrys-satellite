@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState, type FocusEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { FLIGHT_GROUP, FLIGHT_MENU, type Tab } from '../content/sections';
+import { FLIGHT_GROUP, FLIGHT_MENU, type Tab, type When } from '../content/sections';
 import { useT, type Key } from '../i18n';
 
 /** Подпись раздела в меню: сама вкладка «Полёт» здесь называется «Пульт». */
 const label = (id: Tab) => (id === 'flight' ? 'nav.console' : `hero.${id}.title`) as Key;
 
 /**
- * «Полёт» в шапке с выпадающим меню разделов: до полёта / во время / после.
+ * «Полёт» в шапке с выпадающим меню разделов. Этапы открываются по ходу полёта, вместе с прошлыми:
+ * до старта — только «До полёта», в полёте — ещё «Во время полёта», после посадки — все три. Текущий этап отмечен.
  * На компьютере меню раскрывается при наведении или с клавиатуры, стрелка рядом открывает его нажатием
  * (для планшетов, где наведения нет). В меню телефона (variant="drawer") — раскрывающийся список под «Полётом».
  */
-export function FlightMenu({ tab, faultCount, variant }: { tab: Tab; faultCount: number; variant: 'drop' | 'drawer' }) {
+export function FlightMenu({ tab, faultCount, variant, stage }: { tab: Tab; faultCount: number; variant: 'drop' | 'drawer'; stage: When }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -53,9 +54,9 @@ export function FlightMenu({ tab, faultCount, variant }: { tab: Tab; faultCount:
         </button>
       </span>
       <div id={panelId} className="fmenu-panel" hidden={!open}>
-        {FLIGHT_MENU.map((g) => (
-          <div key={g.when} className="fmenu-group">
-            <p>{t(`choose.${g.when}` as Key)}</p>
+        {FLIGHT_MENU.slice(0, FLIGHT_MENU.findIndex((g) => g.when === stage) + 1).map((g) => (
+          <div key={g.when} className={`fmenu-group ${g.when === stage ? 'is-now' : ''}`}>
+            <p>{t(`choose.${g.when}` as Key)}{g.when === stage && <span className="fmenu-now">{t('nav.now')}</span>}</p>
             <ul>
               {g.tabs.map((id) => (
                 <li key={id}>

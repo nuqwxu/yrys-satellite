@@ -1204,10 +1204,13 @@ mark { background: none; color: var(--accent); }
 .fmenu.is-open .fmenu-toggle svg { transform: rotate(180deg); }
 .fmenu-panel[hidden] { display: none !important; }
 .fmenu-group p { margin-bottom: var(--s-2); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
+.fmenu-group p { display: flex; align-items: center; gap: var(--s-2); }
+.fmenu-now { padding: 1px 6px; border-radius: 999px; background: var(--accent); color: var(--th-deep); font-size: 10px; letter-spacing: 0.04em; }
+.fmenu-group.is-now p { color: #fff; }
 .fmenu-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .fmenu-drop .fmenu-panel {
   position: absolute; z-index: 10; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 10px;
-  display: grid; grid-template-columns: repeat(3, auto); gap: var(--s-6);
+  display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: var(--s-6);
   padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-radius: 16px;
   background: color-mix(in srgb, var(--th-deep) 88%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.55); animation: fmenu-in 0.2s var(--ease-out);

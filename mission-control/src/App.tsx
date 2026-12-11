@@ -12,7 +12,7 @@ import { PageHero } from './components/PageHero';
 import { PlanetInfo } from './components/PlanetInfo';
 import { SpaceBackdrop } from './components/SpaceBackdrop';
 import { TAB_PLANET } from './content/planets';
-import { FLIGHT_GROUP, NAV, navOf, TABS, type Tab } from './content/sections';
+import { FLIGHT_GROUP, NAV, navOf, TABS, type Tab, type When } from './content/sections';
 import { useScrollReveal } from './hooks/useScrollReveal';
 import { SPEEDS, useSimulation, type Sim } from './hooks/useSimulation';
 import { fmtTime, LangContext, makeT, useT, type Key, type Lang } from './i18n';
@@ -146,6 +146,8 @@ export function App() {
 
   // Кнопка запуска в шапке и на первом экране «Полёта» показывает, что сейчас с полётом:
   // до старта — «Запустить», в полёте — «Пауза», на паузе — «Продолжить», после посадки — «Новый полёт».
+  // этап полёта для меню «Полёта»: этапы открываются по ходу полёта
+  const stage: When = engine.finished ? 'after' : phase === 'prelaunch' ? 'before' : 'during';
   const launchState = engine.finished ? 'done' : running ? 'running' : phase === 'prelaunch' ? 'ready' : 'paused';
   const launchLabel = {
     ready: t('nav.launch'), running: t('ctl.pause'), paused: t('ctl.resume'), done: t('nav.again'),
@@ -198,7 +200,7 @@ export function App() {
 
   // «Полёт» — с меню разделов (до / во время / после полёта), остальные — обычные ссылки
   const navLinks = (variant: 'drop' | 'drawer') => NAV.map((id) => (id === 'flight' ? (
-    <FlightMenu key={id} tab={tab} faultCount={faultCount} variant={variant} />
+    <FlightMenu key={id} tab={tab} faultCount={faultCount} variant={variant} stage={stage} />
   ) : (
     <a key={id} href={`#${id}`} className={navOf(tab) === id ? 'on' : ''} aria-current={navOf(tab) === id ? 'page' : undefined}>
       {t(`tab.short.${id}` as Key)}
