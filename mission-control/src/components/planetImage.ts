@@ -20,29 +20,39 @@ function snap(planet: PlanetId, diameter: number): Promise<string | null> {
   const job = queue.then(
     () =>
       new Promise<string | null>((resolve) => {
-        // по кадру на снимок, чтобы восемь шейдеров подряд не подвесили страницу
-        requestAnimationFrame(() => {
-          try {
-            if (!shared) {
-              const cv = document.createElement('canvas');
-              shared = { cv, pgl: createPlanetGl(cv, { preserveDrawingBuffer: true }) };
-            }
-            const { cv, pgl } = shared;
-            if (!pgl) return resolve(null);
-            const p = PLANETS[planet];
-            const r = diameter / 2;
-            const m = r * pad(planet);
-            const size = diameter + 2 * m;
-            // большие шары (блок о планете) — в обычной плотности: в 2× это миллионы пикселей тяжёлого шейдера
-            const scale = diameter > 300 ? 1 : Math.min(2, window.devicePixelRatio || 1);
-            pgl.setup(planet, size, size, scale, { r, top: m, cx: size / 2 });
-            pgl.render(p.spin);
-            // toBlob сжимает картинку асинхронно — не держит страницу, как toDataURL
-            cv.toBlob((b) => resolve(b ? URL.createObjectURL(b) : null), 'image/png');
-          } catch {
-            resolve(null);
+        try {
+          if (!shared) {
+            const cv = document.createElement('canvas');
+            shared = { cv, pgl: createPlanetGl(cv, { preserveDrawingBuffer: true }) };
           }
-        });
+          const { cv, pgl } = shared;
+          if (!pgl) return resolve(null);
+          const p = PLANETS[planet];
+          const r = diameter / 2;
+          const m = r * pad(planet);
+          const size = diameter + 2 * m;
+          // большие шары (блок о планете) — в пониженной плотности: шар и так мягкий, а пикселей тяжёлого шейдера вчетверо меньше
+          const scale = diameter > 300 ? 0.75 : Math.min(2, window.devicePixelRatio || 1);
+          pgl.setup(planet, size, size, scale, { r, top: m, cx: size / 2 });
+          // кадр рисуется полосами по кадру браузера: один большой проход подвешивал видеокарту на полсекунды,
+          // и прокрутка в этот момент замирала
+          const STRIP = 96;
+          let y = 0;
+          const step = () => {
+            try {
+              pgl.renderRows(p.spin, y, STRIP);
+              y += STRIP;
+              if (y < cv.height) { requestAnimationFrame(step); return; }
+              // toBlob сжимает картинку асинхронно — не держит страницу, как toDataURL
+              cv.toBlob((b) => resolve(b ? URL.createObjectURL(b) : null), 'image/png');
+            } catch {
+              resolve(null);
+            }
+          };
+          requestAnimationFrame(step);
+        } catch {
+          resolve(null);
+        }
       }),
   );
   queue = job;

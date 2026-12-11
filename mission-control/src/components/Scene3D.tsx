@@ -151,17 +151,18 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     controls.minDistance = 2.5;
     controls.maxDistance = 45;
     controls.target.set(0, 6, 0);
+    // вне экрана сцену не рисуем (и на первом экране, и на пульте): иначе 3D съедало кадры, пока смотришь графики
     let heroVisible = true;
     let heroIO: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== 'undefined') {
+      heroIO = new IntersectionObserver((es) => { heroVisible = es.some((e) => e.isIntersecting); });
+      heroIO.observe(host);
+    }
     if (hero) {
       renderer.setClearColor(0x000000, 0);
       controls.enableZoom = false; // колесо мыши должно прокручивать страницу, а не модель
       if (window.matchMedia?.('(pointer: coarse)').matches) controls.enabled = false; // на телефоне палец листает страницу
       renderer.domElement.style.touchAction = 'pan-y';
-      if (typeof IntersectionObserver !== 'undefined') {
-        heroIO = new IntersectionObserver((es) => { heroVisible = es.some((e) => e.isIntersecting); });
-        heroIO.observe(host); // вне экрана сцену не рисуем
-      }
     }
 
     // — свет: Солнце с тенями + рассеянный свет неба —
@@ -950,7 +951,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     resize();
 
     const frame = (now: number) => {
-      if (hero && !heroVisible) { prev = now; raf = requestAnimationFrame(frame); return; }
+      if (!heroVisible || document.hidden) { prev = now; raf = requestAnimationFrame(frame); return; }
       const dt = Math.max(0, Math.min(0.1, (now - prev) / 1000)); // метка кадра может быть раньше момента запуска
       prev = now;
       const engine = engineRef.current;

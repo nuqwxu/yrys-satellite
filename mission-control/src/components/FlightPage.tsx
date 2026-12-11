@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import {
   BatteryMedium, ChartLine, Cpu, Droplets, Gauge, MapPin, Mountain, MoveUp, MoveVertical, Play, Radio, Ruler, Sparkles,
   Thermometer, Umbrella,
@@ -21,7 +21,11 @@ export function FlightPage({ sim }: { sim: Sim }) {
   const started = engine.phase !== 'prelaunch';
 
 
-  const rows = useMemo(() => chartRows(engine.log), [engine, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  // графики в полёте обновляются раз в секунду (каждое 6-е обновление по 150 мс): перерисовка четырёх графиков —
+  // самая тяжёлая часть пульта, и чаще она давала рывки на слабых компьютерах. На паузе и после посадки — сразу
+  const chartTick = sim.running ? Math.floor(version / 6) : version;
+  // обновление графиков — низкоприоритетное: React раскладывает его между кадрами и не держит анимации
+  const rows = useDeferredValue(useMemo(() => chartRows(engine.log), [engine, chartTick])); // eslint-disable-line react-hooks/exhaustive-deps
   const mapData: MapData = useMemo(
     () => ({
       launch: [cfg.launchLat, cfg.launchLon],

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import { PLANETS, TAB_PLANET } from '../content/planets';
 import { FLIGHT_GROUP, SECTION_WHEN, type Tab, type When } from '../content/sections';
 import { useT, type Key } from '../i18n';
@@ -10,7 +10,7 @@ const FILTERS: (When | 'all')[] = ['all', 'before', 'during', 'after'];
  * «Разделы полёта»: слева фильтр «когда нужен раздел», справа карточки с планетами.
  * Это единственный путь к системам, настройкам, отчёту, истории и приёмнику — в шапке их нет.
  */
-export function ChooseSection({ tab, id }: { tab: Tab; id?: string }) {
+export const ChooseSection = memo(function ChooseSection({ tab, id }: { tab: Tab; id?: string }) {
   const { t, lang } = useT();
   const [when, setWhen] = useState<When | 'all'>('all');
   const shown = FLIGHT_GROUP.filter((s) => when === 'all' || SECTION_WHEN[s] === when);
@@ -52,4 +52,4 @@ export function ChooseSection({ tab, id }: { tab: Tab; id?: string }) {
       </ul>
     </section>
   );
-}
+});

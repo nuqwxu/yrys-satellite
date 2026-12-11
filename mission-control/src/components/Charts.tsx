@@ -26,6 +26,19 @@ interface Props {
   live?: boolean;
 }
 
+/**
+ * Перерисовывать график, только если что-то правда поменялось. Список линий и диапазон оси страницы передают
+ * новыми массивами при каждой отрисовке — поэтому их сравниваем по содержимому, а не по ссылке.
+ * Иначе все графики пересчитывались каждые 150 мс полёта, даже когда данные те же.
+ */
+function sameChartProps(a: Props, b: Props): boolean {
+  return a.title === b.title && a.data === b.data && a.digits === b.digits && a.height === b.height && a.tickDigits === b.tickDigits
+    && a.live === b.live
+    && (a.domain === b.domain || (!!a.domain && !!b.domain && a.domain[0] === b.domain[0] && a.domain[1] === b.domain[1]))
+    && a.series.length === b.series.length
+    && a.series.every((x, k) => x.key === b.series[k].key && x.name === b.series[k].name && x.dashed === b.series[k].dashed);
+}
+
 /** Один график — одна ось Y. Разные величины показываются на отдельных графиках. */
 export const TimeChart = memo(function TimeChart({ title, data, series, digits = 1, domain, height = 190, tickDigits = 0, live = false }: Props) {
   const { t, lang } = useT();
@@ -77,7 +90,7 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
       )}
     </figure>
   );
-});
+}, sameChartProps);
 
 export interface CompareLine {
   name: string;

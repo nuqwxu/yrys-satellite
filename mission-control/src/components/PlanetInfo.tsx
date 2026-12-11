@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { PLANETS, type Facts, type PlanetId } from '../content/planets';
 import { useT, type Key } from '../i18n';
 import { PlanetBall } from './PlanetBall';
@@ -8,7 +9,7 @@ const FACT_KEYS: (keyof Facts)[] = ['type', 'diameter', 'day', 'year', 'distance
  * Блок о планете вкладки: слева название и почему она стоит именно здесь, рядом характеристики,
  * справа из-за края выглядывает сама планета.
  */
-export function PlanetInfo({ planet }: { planet: PlanetId }) {
+export const PlanetInfo = memo(function PlanetInfo({ planet }: { planet: PlanetId }) {
   const { t, lang } = useT();
   const p = PLANETS[planet][lang];
   return (
@@ -36,4 +37,4 @@ export function PlanetInfo({ planet }: { planet: PlanetId }) {
       </div>
     </section>
   );
-}
+});

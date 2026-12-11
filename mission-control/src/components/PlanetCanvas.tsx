@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PLANETS, type PlanetId } from '../content/planets';
 import { createPlanetGl, type PlanetGeom, type PlanetGl } from './planetGl';
 
@@ -20,7 +20,7 @@ export function horizonGeom(planet: PlanetId, w: number, h: number): PlanetGeom 
  * Большая планета внизу первого экрана. Холст занимает весь родительский блок (.ph-planet), планета медленно
  * вращается, пока видна (кроме prefers-reduced-motion). Без WebGL вместо неё круг из CSS-градиента.
  */
-export function PlanetCanvas({ planet }: { planet: PlanetId }) {
+export const PlanetCanvas = memo(function PlanetCanvas({ planet }: { planet: PlanetId }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [ok, setOk] = useState(false);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -104,4 +104,4 @@ export function PlanetCanvas({ planet }: { planet: PlanetId }) {
       <canvas ref={ref} className={`planet-canvas ${ok ? 'is-on' : ''}`} aria-hidden="true" />
     </>
   );
-}
+});

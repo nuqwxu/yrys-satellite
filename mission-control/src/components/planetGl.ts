@@ -12,6 +12,8 @@ export interface PlanetGl {
   setup(planet: PlanetId, w: number, h: number, scale: number, g: PlanetGeom): void;
   /** Нарисовать кадр с поворотом spin (рад). */
   render(spin: number): void;
+  /** Нарисовать только полосу строк [y, y + h) в пикселях холста (отсчёт снизу) — чтобы разложить тяжёлый кадр на несколько. */
+  renderRows(spin: number, y: number, h: number): void;
   dispose(): void;
 }
 
@@ -70,9 +72,18 @@ export function createPlanetGl(cv: HTMLCanvasElement, opts: WebGLContextAttribut
       gl.clearColor(0, 0, 0, 0);
     },
     render(spin) {
+      gl.disable(gl.SCISSOR_TEST);
       gl.uniform1f(uSpin, spin);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+    renderRows(spin, y, h) {
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, y, cv.width, h);
+      gl.uniform1f(uSpin, spin);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.SCISSOR_TEST);
     },
     dispose() {
       gl.deleteBuffer(buf);

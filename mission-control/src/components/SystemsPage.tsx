@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useDeferredValue, useMemo } from 'react';
 import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtTime, useT, type Key } from '../i18n';
 import { FAULT_IDS } from '../sim/engine';
@@ -39,7 +39,10 @@ export function EventLog({ sim, limit }: { sim: Sim; limit?: number }) {
 export function SystemsPage({ sim }: { sim: Sim }) {
   const { t, lang } = useT();
   const { engine, version } = sim;
-  const rows = useMemo(() => chartRows(engine.log), [engine, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  // графики в полёте — раз в секунду, как на «Полёте» (см. FlightPage.tsx)
+  const chartTick = sim.running ? Math.floor(version / 6) : version;
+  // обновление графиков — низкоприоритетное: React раскладывает его между кадрами и не держит анимации
+  const rows = useDeferredValue(useMemo(() => chartRows(engine.log), [engine, chartTick])); // eslint-disable-line react-hooks/exhaustive-deps
   const b = engine.battery;
   const c = engine.counters;
   const link = engine.link;
