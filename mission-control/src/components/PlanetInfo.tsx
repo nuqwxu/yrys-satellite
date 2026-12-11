@@ -14,7 +14,7 @@ export function PlanetInfo({ planet }: { planet: PlanetId }) {
   return (
     <section className="pinfo" aria-labelledby="pinfo-title">
       <span className="pinfo-ghost" aria-hidden="true">{p.name}</span>
-      <PlanetBall planet={planet} diameter={planet === 'saturn' ? 300 : 720} className="pinfo-ball" />
+      <PlanetBall key={planet /* новая планета — снимок снова ждёт приближения к экрану */} planet={planet} diameter={planet === 'saturn' ? 300 : 720} className="pinfo-ball" />
       <div className="pinfo-copy">
         <div className="pinfo-main reveal">
           <p className="pinfo-eyebrow">{t('planet.eyebrow')}</p>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { PLANETS, type PlanetId } from '../content/planets';
-import { createPlanetGl, type PlanetGeom } from './planetGl';
+import { createPlanetGl, type PlanetGeom, type PlanetGl } from './planetGl';
 
 /** Сколько CSS px над верхом планеты оставлено под свечение атмосферы. */
 export const PLANET_GLOW = 140;
@@ -42,10 +42,15 @@ export function PlanetCanvas({ planet }: { planet: PlanetId }) {
     return () => { ro.disconnect(); window.clearTimeout(timer); };
   }, []);
 
+  // WebGL и шейдер создаются один раз: компиляция шейдера — самая тяжёлая часть, при смене вкладки её не повторяем
+  const glRef = useRef<PlanetGl | null | undefined>(undefined);
+  useEffect(() => () => { glRef.current?.dispose(); glRef.current = undefined; }, []);
+
   useEffect(() => {
     const cv = ref.current;
     if (!cv || !box || box.w <= 0 || box.h <= 0) return;
-    const pgl = createPlanetGl(cv);
+    if (glRef.current === undefined) glRef.current = createPlanetGl(cv);
+    const pgl = glRef.current;
     if (!pgl) { setOk(false); return; }
     const p = PLANETS[planet];
     // плотность пикселей ограничена: шейдер тяжёлый (кратеры, 8 октав шума) и перерисовывается при вращении
@@ -83,7 +88,6 @@ export function PlanetCanvas({ planet }: { planet: PlanetId }) {
       cancelAnimationFrame(raf);
       io?.disconnect();
       document.removeEventListener('visibilitychange', kick);
-      pgl.dispose();
     };
   }, [planet, box]);
 

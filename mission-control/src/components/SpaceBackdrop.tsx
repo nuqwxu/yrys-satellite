@@ -4,7 +4,8 @@ import { PLANETS, TAB_PLANET } from '../content/planets';
 /**
  * Фон страницы: градиент в цветах планеты вкладки (сверху светлее, книзу темнее), лёгкое зерно и редкие звёзды.
  * Цвета берутся из src/content/planets.ts (поле theme) и ставятся CSS-переменными на <html>:
- * --th-top, --th-mid, --th-deep, --accent. Переменные зарегистрированы в styles.css, поэтому смена вкладки — плавная.
+ * --th-top, --th-mid, --th-deep, --accent. Плавность смены цвета даёт переход между страницами (View Transitions),
+ * а не CSS-transition переменных: тот пересчитывал бы стили всей страницы на каждом кадре.
  * Сама планета стоит на первом экране (PageHero), а не на фоне.
  */
 export function SpaceBackdrop({ page }: { page: string }) {

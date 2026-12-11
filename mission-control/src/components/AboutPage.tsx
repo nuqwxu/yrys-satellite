@@ -6,12 +6,10 @@ import type { Sim } from '../hooks/useSimulation';
 import { fmt, fmtTime, useT } from '../i18n';
 import { flightFacts } from '../lib/flightFacts';
 import { intent } from '../lib/intent';
-import { reducedMotion } from '../lib/motion';
 import { Ascent } from './about/Ascent';
 import { BuildLog } from './about/BuildLog';
 import { Exploded } from './about/Exploded';
 import { StatCount } from './about/StatCount';
-import { PageHero } from './PageHero';
 
 /** Текст с выделениями: [[слова]] в двойных скобках становятся акцентными. */
 function rich(text: string): ReactNode {
@@ -19,11 +17,17 @@ function rich(text: string): ReactNode {
   return text.replace(/\/(?=\S)/g, '/⁠').split(/\[\[(.+?)\]\]/g).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : <Fragment key={i}>{part}</Fragment>));
 }
 
-const scrollTo = (el: Element | null) => el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+/** Главная фраза первого экрана «О проекте»: высота разрыва подставляется из прогона симуляции. */
+export function AboutHeroText({ sim }: { sim: Sim }) {
+  const { lang } = useT();
+  const facts = useMemo(() => flightFacts(sim.cfg), [sim.cfg]);
+  const alt = facts ? fmt(facts.burstKm, 0, lang) : '—';
+  return <>{rich(ABOUT[lang].earth.phrase.replace('{alt}', alt))}</>;
+}
 
 /**
  * «О проекте» — история полёта сверху вниз, экран за экраном:
- * первый экран (как у всех вкладок — PageHero, планета Земля) → крупные цифры миссии → зачем летим → подъём → что внутри (→ фото, журнал сборки, когда появятся) → возвращение.
+ * первый экран (общий PageHero, его рисует App.tsx; текст — AboutHeroText ниже) → крупные цифры миссии → зачем летим → подъём → что внутри (→ фото, журнал сборки, когда появятся) → возвращение.
  * Все тексты лежат в src/content/about.ts, фото — в src/content/photos.ts, цифры приходят из прогона симуляции (src/lib/flightFacts.ts).
  */
 export function AboutPage({ sim }: { sim: Sim }) {
@@ -42,19 +46,6 @@ export function AboutPage({ sim }: { sim: Sim }) {
 
   return (
     <div className="page about">
-      <PageHero
-        planet="earth" title="YRYS"
-        text={rich(fill(c.earth.phrase))}
-        actions={(
-          <>
-            <a className="btn pill solid" href="#flight" onClick={toBrief}>
-              {c.earth.cta}
-              <ArrowRight size={16} aria-hidden="true" />
-            </a>
-            <button className="btn pill" onClick={() => scrollTo(inside.current)}>{c.earth.more}</button>
-          </>
-        )}
-      />
       <p className="about-note wrap">{c.earth.note}</p>
 
       {hero && (
@@ -95,7 +86,7 @@ export function AboutPage({ sim }: { sim: Sim }) {
 
       {facts && <Ascent c={c.ascent} facts={facts} lang={lang} km={t('u.km')} />}
 
-      <section ref={inside} className="about-inside wrap">
+      <section ref={inside} className="about-inside wrap" id="inside">
         <header className="sec-head">
           <p className="eyebrow reveal">{c.inside.eyebrow}</p>
           <h2 className="sec-title reveal">{c.inside.title}</h2>

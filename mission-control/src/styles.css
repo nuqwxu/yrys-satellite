@@ -13,7 +13,6 @@
 @property --th-deep { syntax: '<color>'; inherits: true; initial-value: #070d24; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #a9c6ff; }
 :root {
-  transition: --th-top 0.8s ease, --th-mid 0.8s ease, --th-deep 0.8s ease, --accent 0.8s ease;
   --bg: var(--th-deep); /* самый тёмный цвет темы: подложки точек, щели */
   --panel: rgba(0, 0, 0, 0.22);
   --panel-2: rgba(255, 255, 255, 0.07); /* вложенные блоки, поля ввода, неактивные кнопки */

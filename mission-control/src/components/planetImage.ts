@@ -3,7 +3,7 @@ import { PLANETS, type PlanetId } from '../content/planets';
 import { createPlanetGl, type PlanetGl } from './planetGl';
 
 /**
- * Неподвижные «фотографии» планет целиком — для карточек разделов и блока о планете.
+ * Неподвижные снимки планет целиком — для карточек разделов и блока о планете.
  * Рисуются одним общим холстом WebGL по очереди и запоминаются, поэтому восемь карточек не держат восемь контекстов.
  */
 const cache = new Map<string, Promise<string | null>>();
@@ -33,9 +33,12 @@ function snap(planet: PlanetId, diameter: number): Promise<string | null> {
             const r = diameter / 2;
             const m = r * pad(planet);
             const size = diameter + 2 * m;
-            pgl.setup(planet, size, size, Math.min(2, window.devicePixelRatio || 1), { r, top: m, cx: size / 2 });
+            // большие шары (блок о планете) — в обычной плотности: в 2× это миллионы пикселей тяжёлого шейдера
+            const scale = diameter > 300 ? 1 : Math.min(2, window.devicePixelRatio || 1);
+            pgl.setup(planet, size, size, scale, { r, top: m, cx: size / 2 });
             pgl.render(p.spin);
-            resolve(cv.toDataURL('image/png'));
+            // toBlob сжимает картинку асинхронно — не держит страницу, как toDataURL
+            cv.toBlob((b) => resolve(b ? URL.createObjectURL(b) : null), 'image/png');
           } catch {
             resolve(null);
           }
@@ -47,14 +50,18 @@ function snap(planet: PlanetId, diameter: number): Promise<string | null> {
   return job;
 }
 
-/** Снимок планеты: data-URL картинки или null (пока рисуется или если WebGL нет). */
-export function usePlanetImage(planet: PlanetId, diameter: number): string | null {
+/**
+ * Снимок планеты: адрес картинки или null (пока рисуется, пока блок далеко от экрана или если WebGL нет).
+ * enabled = false откладывает рисование — так снимки не мешают переходу между страницами.
+ */
+export function usePlanetImage(planet: PlanetId, diameter: number, enabled = true): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     setUrl(null);
     snap(planet, Math.round(diameter)).then((u) => { if (alive) setUrl(u); });
     return () => { alive = false; };
-  }, [planet, diameter]);
+  }, [planet, diameter, enabled]);
   return url;
 }

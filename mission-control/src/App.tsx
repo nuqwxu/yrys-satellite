@@ -1,7 +1,8 @@
 import { flushSync } from 'react-dom';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight, Menu, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react';
-import { AboutPage } from './components/AboutPage';
+import { AboutHeroText, AboutPage } from './components/AboutPage';
+import { ABOUT } from './content/about';
 import { ChooseSection } from './components/ChooseSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Logo } from './components/Logo';
@@ -198,7 +199,21 @@ export function App() {
           <a className="btn pill" href="#flight" onClick={goLaunch}>{t('nav.launch')}</a>
         </nav>
 
-        {isAbout ? null : (
+        {/* первый экран один на все вкладки: холст планеты не пересоздаётся, меняются только планета и текст */}
+        {isAbout ? (
+          <PageHero
+            planet={planet} title="YRYS" text={<AboutHeroText sim={sim} />}
+            actions={(
+              <>
+                <a className="btn pill solid" href="#flight" onClick={() => { intent.showBrief = true; }}>
+                  {ABOUT[lang].earth.cta}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </a>
+                <button className="btn pill" onClick={() => scrollToSel('#inside')}>{ABOUT[lang].earth.more}</button>
+              </>
+            )}
+          />
+        ) : (
           <PageHero planet={planet} title={t(`hero.${tab}.title` as Key)} text={t(`hero.${tab}.text` as Key)} actions={heroActions} />
         )}
 
@@ -252,7 +267,7 @@ export function App() {
         {/* разделы полёта открываются только отсюда: внизу «Полёта» и каждого его раздела */}
         {inFlight && <ChooseSection tab={tab} id="sections" />}
 
-        <PlanetInfo key={planet} planet={planet} />
+        <PlanetInfo planet={planet} />
 
         <footer className="site-footer">
           <div className="foot-about">
