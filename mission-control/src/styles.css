@@ -1268,6 +1268,10 @@ mark { background: none; color: var(--accent); }
 .ph-text { margin: var(--s-5) 0 var(--s-6); max-width: 46ch; font-size: 16px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
 .ph-text mark { color: #fff; font-weight: 700; }
 .ph-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); }
+/* кнопки первого экрана — крупнее остальных: их видно издалека и по ним легко попасть пальцем */
+.ph-cta .btn.pill { min-height: 52px; padding: 0 var(--s-6); font-size: 16px; gap: var(--s-2); }
+.ph-cta .btn.pill svg { width: 18px; height: 18px; }
+.ph-cta .btn.pill.launch-big { min-height: 64px; font-size: 19px; }
 .about-note { text-align: center; color: var(--text-3); font-size: var(--fs-1); padding-top: var(--s-5); }
 /* после первого экрана — пульт: строка времени и управление */
 .is-console .hero.ctl { padding-top: var(--s-7); }
@@ -1371,7 +1375,8 @@ mark { background: none; color: var(--accent); }
   .ph-title { font-size: clamp(40px, 12vw, 60px); }
   .ph-ghost { font-size: 30vw; transform: translate(-50%, -18%); }
   .ph-text { font-size: var(--fs-2); margin: var(--s-4) 0 var(--s-5); }
-  .btn.pill.launch-big { min-height: 54px; font-size: 17px; width: 100%; }
+  .ph-cta .btn.pill { min-height: 50px; font-size: 15px; padding: 0 var(--s-5); }
+  .ph-cta .btn.pill.launch-big { min-height: 58px; font-size: 17px; width: 100%; }
   .is-console .hero.ctl { padding-top: var(--s-5); }
 
   .choose { padding: 10vh var(--page-x) 8vh; }
