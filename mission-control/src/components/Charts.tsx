@@ -2,10 +2,10 @@ import { memo } from 'react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { fmt, useT } from '../i18n';
 
-/** Цвета рядов: проверены на различимость (в т. ч. при дальтонизме) на тёмном фоне панели. */
-export const SERIES = ['#5fa8ff', '#e76624', '#00a888'] as const;
+/** Цвета рядов на светлом фоне: синий, оранжевый и чернильный различаются и по тону, и по светлоте (в т. ч. при дальтонизме). */
+export const SERIES = ['#1463c2', '#d4500c', '#0e1620'] as const;
 
-const AXIS_TICK = { fill: '#7b8197', fontSize: 12, fontFamily: "'JetBrains Mono', ui-monospace, monospace" };
+const AXIS_TICK = { fill: '#55626e', fontSize: 14, fontFamily: "'Sofia Sans Variable', sans-serif" };
 
 export interface SeriesDef {
   key: string;
@@ -52,37 +52,37 @@ export const TimeChart = memo(function TimeChart({ title, data, series, digits =
       ) : (
         <ResponsiveContainer width="100%" height={height}>
           <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -4 }}>
-            <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
+            <CartesianGrid stroke="rgba(14,22,32,0.1)" vertical={false} />
             <XAxis
               dataKey="tMin" type="number" domain={[live ? 'dataMin' : 0, 'dataMax']} tickCount={6}
-              tick={AXIS_TICK} stroke="rgba(255,255,255,0.22)" tickLine={false}
+              tick={AXIS_TICK} stroke="rgba(14,22,32,0.4)" tickLine={false}
               tickFormatter={(v: number) => String(Math.round(v))}
             />
             <YAxis
-              domain={domain ?? ['auto', 'auto']} width={58} tick={AXIS_TICK}
-              stroke="rgba(255,255,255,0.22)" tickLine={false} axisLine={false}
+              domain={domain ?? ['auto', 'auto']} allowDecimals={tickDigits > 0 /* иначе на коротком полёте подписи повторяются: 1, 2, 2, 3 */} width={58} tick={AXIS_TICK}
+              stroke="rgba(14,22,32,0.4)" tickLine={false} axisLine={false}
               tickFormatter={(v: number) => fmt(v, Math.abs(v) >= 100 ? 0 : Math.min(digits, tickDigits), lang)}
             />
             <Tooltip
               isAnimationActive={false}
-              cursor={{ stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }}
-              contentStyle={{ background: '#1d2338', border: 'none', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.45)', fontSize: 14 }}
-              labelStyle={{ color: '#a9afc2' }}
-              itemStyle={{ color: '#eef0f7' }}
+              cursor={{ stroke: 'rgba(14,22,32,0.5)', strokeWidth: 1 }}
+              contentStyle={{ background: '#0e1620', border: 'none', borderRadius: 4, fontSize: 15 }}
+              labelStyle={{ color: '#aeb9c3' }}
+              itemStyle={{ color: '#fff' }}
               labelFormatter={(v) => `${t('ch.time')}: ${fmt(Number(v), 1, lang)}`}
               formatter={(v) => (v === null || v === undefined ? '—' : fmt(Number(v), digits, lang))}
             />
             {series.length > 1 && (
               <Legend
                 verticalAlign="top" align="right" height={22} iconType="plainline" itemSorter={null}
-                formatter={(value: string) => <span style={{ color: '#a9afc2', fontSize: 12 }}>{value}</span>}
+                formatter={(value: string) => <span style={{ color: '#3d4a56', fontSize: 14 }}>{value}</span>}
               />
             )}
             {series.map((s, i) => (
               <Line
                 key={s.key} type="linear" dataKey={s.key} name={s.name} stroke={SERIES[i]} strokeWidth={2}
                 strokeDasharray={s.dashed ? '5 4' : undefined} dot={false} isAnimationActive={false}
-                connectNulls={false} activeDot={{ r: 4, stroke: '#0e1220', strokeWidth: 2 }}
+                connectNulls={false} activeDot={{ r: 4, stroke: '#edf1f3', strokeWidth: 2 }}
               />
             ))}
           </LineChart>
@@ -111,19 +111,19 @@ export const CompareChart = memo(function CompareChart({ title, xLabel, lines, x
       ) : (
         <ResponsiveContainer width="100%" height={height}>
           <LineChart margin={{ top: 8, right: 12, bottom: 0, left: -4 }}>
-            <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
+            <CartesianGrid stroke="rgba(14,22,32,0.1)" vertical={false} />
             <XAxis
               dataKey="x" type="number" domain={['dataMin', 'dataMax']} tickCount={6} allowDuplicatedCategory={false}
-              tick={AXIS_TICK} stroke="rgba(255,255,255,0.22)" tickLine={false}
+              tick={AXIS_TICK} stroke="rgba(14,22,32,0.4)" tickLine={false}
               tickFormatter={(v: number) => fmt(v, xDigits, lang)}
             />
             <YAxis
-              width={58} tick={AXIS_TICK} stroke="rgba(255,255,255,0.22)" tickLine={false} axisLine={false}
+              width={58} tick={AXIS_TICK} stroke="rgba(14,22,32,0.4)" tickLine={false} axisLine={false}
               tickFormatter={(v: number) => fmt(v, Math.abs(v) >= 100 ? 0 : yDigits, lang)}
             />
             <Legend
               verticalAlign="top" align="right" height={22} iconType="plainline" itemSorter={null}
-              formatter={(value: string) => <span style={{ color: '#a9afc2', fontSize: 12 }}>{value}</span>}
+              formatter={(value: string) => <span style={{ color: '#3d4a56', fontSize: 14 }}>{value}</span>}
             />
             {lines.map((l, i) => (
               <Line

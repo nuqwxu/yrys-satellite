@@ -143,7 +143,7 @@ void main() {
   {
     float h = max(d - 1.0, 0.0);
     float side = clamp(0.35 + 0.65 * dot(normalize(vec3(q, 0.0)), Ln) * 1.4, 0.08, 1.0); // со стороны Солнца ярче
-    float topFade = 1.0 - smoothstep(uG * 0.35, uG * 0.95, h * uR); // к верху холста свечение сходит на нет — без ступеньки
+    float topFade = 1.0 - smoothstep(max(uG, 60.0) * 0.35, max(uG, 60.0) * 0.95, h * uR); // к верху холста свечение сходит на нет — без ступеньки
     vec3 g = atmo * glowI * side * (exp(-h / thick) * 0.9 + exp(-h / (thick * 6.0)) * 0.25) * topFade;
     sky = vec4(g, clamp(max(g.r, max(g.g, g.b)), 0.0, 1.0));
   }
@@ -235,10 +235,10 @@ void main() {
     vec3 landc = mix(green, desert, dry);
     landc = mix(landc, vec3(0.38, 0.34, 0.3), smoothstep(0.22, 0.42, h));
     landc = mix(landc, vec3(0.9, 0.92, 0.95), smoothstep(0.42, 0.5, h + 0.1 * fbm4(p * 20.0)));
-    float ice = smoothstep(0.8, 0.86, abs(lat) + 0.06 * fbm4(p * 5.0));
+    float ice = smoothstep(0.9, 0.95, abs(lat) + 0.06 * fbm4(p * 5.0));
     alb = mix(ocean, landc, land);
     alb = mix(alb, vec3(0.88, 0.92, 0.96), ice);
-    height = land * h;
+    height = land * fbm4(p + 0.55 * w) * (1.0 - ice); // рельеф из крупных форм: мелкие октавы вблизи рассыпались в чёрные точки
     bumpK = 2.2;
     spec = (1.0 - land) * (1.0 - ice);
     vec3 cp = vec3(P.x * 2.6, P.y * 4.4, P.z * 2.6) + 0.9 * w;
@@ -350,8 +350,8 @@ void main() {
   if (bumpK > 0.0) {
     float hx = dFdx(height);
     float hy = dFdy(height);
-    vec3 bump = vec3(-hx, hy, 0.0) * bumpK * 3.0 / max(uScale, 1.0) * lodS;
-    Nn = normalize(N + clamp(bump, vec3(-0.6), vec3(0.6)));
+    vec3 bump = vec3(-hx, hy, 0.0) * bumpK * 3.0 / max(uScale, 1.0) * lodS * min(1.0, uR / 480.0); // у маленького шара перепад на пиксель больше: без поправки кратеры превращаются в песок
+    Nn = normalize(N + clamp(bump, vec3(uKind == 0 ? -0.25 : -0.6), vec3(uKind == 0 ? 0.25 : 0.6)));
   }
 #endif
 

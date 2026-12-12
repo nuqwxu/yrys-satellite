@@ -3,26 +3,28 @@ import type { PlanetId } from '../content/planets';
 import { PlanetCanvas } from './PlanetCanvas';
 
 /**
- * Первый экран страницы: крупное название по центру, за ним то же слово огромным полупрозрачным шрифтом,
- * короткий текст, две кнопки и большая планета вкладки внизу.
+ * Верх страницы. Два вида:
+ *   wide — первый экран «О проекте»: текст и кнопки сверху, огромное название встаёт из-за горизонта Земли;
+ *   по умолчанию — невысокая полоса рабочей страницы: название, короткий текст, планета справа. Содержание видно сразу.
  */
-export function PageHero({ title, ghost = title, text, actions, planet }: {
+export function PageHero({ title, text, actions, planet, wide = false }: {
   title: string;
-  ghost?: string;
   text: ReactNode;
   actions: ReactNode;
   planet: PlanetId;
+  wide?: boolean;
 }) {
   return (
-    <section className="ph">
+    <section className={`ph dark ${wide ? 'ph-wide' : 'ph-band'}`}>
       <div className="ph-planet" aria-hidden="true">
-        <PlanetCanvas planet={planet} />
+        <PlanetCanvas planet={planet} view={wide ? 'horizon' : 'side'} />
       </div>
       <div className="ph-copy" key={title /* новый текст — заново плавно поднимается */}>
-        <span className="ph-ghost" aria-hidden="true">{ghost}</span>
-        <h1 className="ph-title rise">{title}</h1>
-        <p className="ph-text rise" style={{ animationDelay: '0.1s' }}>{text}</p>
-        <div className="ph-cta rise" style={{ animationDelay: '0.2s' }}>{actions}</div>
+        <h1 className="ph-title">{title}</h1>
+        <div className="ph-say">
+          <p className="ph-text">{text}</p>
+          <div className="ph-cta">{actions}</div>
+        </div>
       </div>
     </section>
   );

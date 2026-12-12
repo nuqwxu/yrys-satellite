@@ -1,4 +1,4 @@
-/** Логотип YRYS: только надпись (знак убран по просьбе автора). */
+/** Логотип YRYS: только надпись. */
 export function Logo() {
   return (
     <span className="logo">

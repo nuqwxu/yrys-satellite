@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -87,22 +87,18 @@ function makeCanvasTexture(size: number, draw: (c: CanvasRenderingContext2D, s: 
 
 interface Props {
   engineRef: RefObject<SimEngine>;
-  /** режим первого экрана: только спутник на прозрачном фоне, без панели, подписей и масштабирования колесом */
-  hero?: boolean;
-  /** что показать, если WebGL отказал уже после запуска */
-  fallback?: ReactNode;
 }
 
-export function Scene3D({ engineRef, hero = false, fallback }: Props) {
+export function Scene3D({ engineRef }: Props) {
   const { t, lang } = useT();
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const labelRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const [view, setView] = useState<View>(hero ? 'sat' : 'all');
+  const [view, setView] = useState<View>('all');
   // на телефоне подписи не помещаются рядом с моделью — по умолчанию выключены
   const [labels, setLabels] = useState(() => window.innerWidth >= 760);
   const [failed, setFailed] = useState(false);
-  const viewRef = useRef<{ view: View; changed: boolean }>({ view: hero ? 'sat' : 'all', changed: true });
+  const viewRef = useRef<{ view: View; changed: boolean }>({ view: 'all', changed: true });
   const labelsRef = useRef(labels);
   labelsRef.current = labels;
   const hudText = useRef({ alt: t('tile.altitude'), d: t('tile.balloonD'), km: t('u.km'), m: t('u.m'), lang });
@@ -116,7 +112,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     const host = hostRef.current!;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: hero });
+      renderer = new THREE.WebGLRenderer({ antialias: true });
     } catch {
       setFailed(true); // WebGL выключен или видеодрайвер в чёрном списке
       return;
@@ -151,18 +147,12 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     controls.minDistance = 2.5;
     controls.maxDistance = 45;
     controls.target.set(0, 6, 0);
-    // вне экрана сцену не рисуем (и на первом экране, и на пульте): иначе 3D съедало кадры, пока смотришь графики
-    let heroVisible = true;
-    let heroIO: IntersectionObserver | undefined;
+    // вне экрана сцену не рисуем: иначе 3D съедало кадры, пока смотришь графики
+    let onScreen = true;
+    let screenIO: IntersectionObserver | undefined;
     if (typeof IntersectionObserver !== 'undefined') {
-      heroIO = new IntersectionObserver((es) => { heroVisible = es.some((e) => e.isIntersecting); });
-      heroIO.observe(host);
-    }
-    if (hero) {
-      renderer.setClearColor(0x000000, 0);
-      controls.enableZoom = false; // колесо мыши должно прокручивать страницу, а не модель
-      if (window.matchMedia?.('(pointer: coarse)').matches) controls.enabled = false; // на телефоне палец листает страницу
-      renderer.domElement.style.touchAction = 'pan-y';
+      screenIO = new IntersectionObserver((es) => { onScreen = es.some((e) => e.isIntersecting); });
+      screenIO.observe(host);
     }
 
     // — свет: Солнце с тенями + рассеянный свет неба —
@@ -181,7 +171,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     sun.shadow.normalBias = 0.02;
     scene.add(sun);
     // контровой свет сзади-слева: обрисовывает силуэт оболочки, купола и граней корпуса
-    const rim = new THREE.DirectionalLight('#bcd2ff', hero ? 1.6 : 0.9);
+    const rim = new THREE.DirectionalLight('#bcd2ff', 0.9);
     rim.position.set(-12, 8, -14);
     scene.add(rim);
 
@@ -429,9 +419,8 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     const train = new THREE.Group();
     scene.add(train);
     const CONFLUENCE_Y = 1.55;
-    // на первом экране «О проекте» связка короче, чтобы спутник оставался крупным
-    const CHUTE_Y = hero ? 2.5 : 3.4;
-    const BALLOON_BASE_Y = hero ? 3.7 : 5.6;
+    const CHUTE_Y = 3.4;
+    const BALLOON_BASE_Y = 5.6;
 
     // ═══ CubeSat 1U (1 единица = 10 см) ═══
     const sat = new THREE.Group();
@@ -951,12 +940,11 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     resize();
 
     const frame = (now: number) => {
-      if (!heroVisible || document.hidden) { prev = now; raf = requestAnimationFrame(frame); return; }
+      if (!onScreen || document.hidden) { prev = now; raf = requestAnimationFrame(frame); return; }
       const dt = Math.max(0, Math.min(0.1, (now - prev) / 1000)); // метка кадра может быть раньше момента запуска
       prev = now;
       const engine = engineRef.current;
-      // первый экран не зависит от хода симуляции: связка всегда показана как перед стартом
-      const k = hero ? { ...engine.kin, phase: 'prelaunch' as const, alt: engine.cfg.groundElevation, vz: 0 } : engine.kin;
+      const k = engine.kin;
       const cfg = engine.cfg;
       const agl = Math.max(0, k.alt - cfg.groundElevation);
       const time = now / 1000;
@@ -993,7 +981,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       }
       wasFlying = flying;
       balloonScale = flying ? Math.min(1, balloonScale + dt * 4) : 0;
-      const r = hero ? 1.3 : (0.95 + 2.35 * rel) * balloonScale;
+      const r = (0.95 + 2.35 * rel) * balloonScale;
       balloon.visible = balloonScale > 0.02;
       upperLine.mesh.visible = balloon.visible;
       balloon.scale.setScalar(Math.max(r, 0.001));
@@ -1022,7 +1010,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       sat.rotation.z = (Math.PI / 2) * landed;
 
       // парашют: сложен на подъёме, раскрыт на спуске
-      const openTarget = hero ? 0.5 : k.phase === 'descent' ? 1 : k.phase === 'landed' ? 0.8 : 0.12;
+      const openTarget = k.phase === 'descent' ? 1 : k.phase === 'landed' ? 0.8 : 0.12;
       chuteOpen += (openTarget - chuteOpen) * Math.min(1, dt * 4);
       const sx = 0.16 + 0.84 * chuteOpen;
       const breathe = k.phase === 'descent' ? 1 + Math.sin(time * 3.1) * 0.012 : 1;
@@ -1052,11 +1040,10 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
       // раскачивание связки и медленное закручивание спутника
       const moving = k.phase === 'ascent' || k.phase === 'descent';
-      const sway = hero ? 0.03 : moving ? 0.035 : landed > 0.5 ? 0 : 0.008;
+      const sway = moving ? 0.035 : landed > 0.5 ? 0 : 0.008;
       train.rotation.z = Math.sin(time * 0.9) * sway;
       train.rotation.x = Math.cos(time * 0.7) * sway;
-      if (hero) train.rotation.y += dt * 0.22;
-      else if (moving && vr.view !== 'exploded') sat.rotation.y += dt * 0.12;
+      if (moving && vr.view !== 'exploded') sat.rotation.y += dt * 0.12;
 
       // стартовая площадка уходит вниз в первые 150 м
       ground.position.y = GROUND_Y - Math.min(agl, 150) * 0.5;
@@ -1090,11 +1077,10 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
 
       // камера: плавный переход между видами
       if (vr.view === 'all') desiredTarget.set(0, balloon.visible ? 6.2 : lerp(1.9, GROUND_Y + 1.2, landed), 0);
-      else if (hero) desiredTarget.set(0, 2.9, 0);
       else desiredTarget.set(0, sat.position.y + (vr.view === 'exploded' ? 0 : -0.1), 0);
       if (vr.changed) {
         vr.changed = false;
-        const dist = hero ? 13.5 : vr.view === 'all' ? 27 : vr.view === 'sat' ? 5.4 : 7.4;
+        const dist = vr.view === 'all' ? 27 : vr.view === 'sat' ? 5.4 : 7.4;
         tmp.copy(camera.position).sub(controls.target).setLength(dist);
         if (vr.view !== 'all' && tmp.y < dist * 0.2) tmp.y = dist * 0.28;
         controls.target.copy(desiredTarget);
@@ -1106,10 +1092,6 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       }
       controls.update();
       sky.position.copy(camera.position);
-      if (hero) {
-        // на первом экране остаётся только связка: небо, площадка и частицы скрыты
-        for (const c of scene.children) if (c !== train && !(c as THREE.Light).isLight) c.visible = false;
-      }
       renderer.render(scene, camera);
 
       // подписи
@@ -1145,7 +1127,7 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      heroIO?.disconnect();
+      screenIO?.disconnect();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       controls.dispose();
       scene.traverse((o) => {
@@ -1161,10 +1143,9 @@ export function Scene3D({ engineRef, hero = false, fallback }: Props) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [engineRef, hero]);
+  }, [engineRef]);
 
-  if (failed) return fallback ?? <SceneFallback />;
-  if (hero) return <div className="scene hero"><div className="scene-canvas" ref={hostRef} /></div>;
+  if (failed) return <SceneFallback />;
 
   return (
     <div className="scene">

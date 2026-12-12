@@ -11,7 +11,7 @@ let shared: { cv: HTMLCanvasElement; pgl: PlanetGl | null } | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Запас вокруг шара под свечение атмосферы и кольца Сатурна — в долях радиуса. */
-export const pad = (planet: PlanetId) => (PLANETS[planet].whole ? 1.4 : 0.12);
+export const pad = (planet: PlanetId) => (PLANETS[planet].whole ? 1.4 : 0.3);
 
 function snap(planet: PlanetId, diameter: number): Promise<string | null> {
   const key = `${planet}:${diameter}`;
@@ -33,7 +33,7 @@ function snap(planet: PlanetId, diameter: number): Promise<string | null> {
           const size = diameter + 2 * m;
           // большие шары (блок о планете) — в пониженной плотности: шар и так мягкий, а пикселей тяжёлого шейдера вчетверо меньше
           const scale = diameter > 300 ? 0.75 : Math.min(2, window.devicePixelRatio || 1);
-          pgl.setup(planet, size, size, scale, { r, top: m, cx: size / 2 });
+          pgl.setup(planet, size, size, scale, { r, top: m, cx: size / 2, ball: true });
           // кадр рисуется полосами по кадру браузера: один большой проход подвешивал видеокарту на полсекунды,
           // и прокрутка в этот момент замирала
           const STRIP = 96;

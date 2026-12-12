@@ -3,12 +3,12 @@ import { ArrowRight } from 'lucide-react';
 import { ABOUT } from '../content/about';
 import { PHOTOS, photoUrl } from '../content/photos';
 import type { Sim } from '../hooks/useSimulation';
-import { fmt, fmtTime, useT } from '../i18n';
+import { fmt, useT } from '../i18n';
 import { flightFacts } from '../lib/flightFacts';
 import { Ascent } from './about/Ascent';
 import { BuildLog } from './about/BuildLog';
 import { Exploded } from './about/Exploded';
-import { StatCount } from './about/StatCount';
+import { FlightProfile } from './about/FlightProfile';
 
 /** Текст с выделениями: [[слова]] в двойных скобках становятся акцентными. */
 function rich(text: string): ReactNode {
@@ -44,8 +44,6 @@ export function AboutPage({ sim }: { sim: Sim }) {
 
   return (
     <div className="page about">
-      <p className="about-note wrap">{c.earth.note}</p>
-
       {hero && (
         <figure className="photo wide wrap reveal">
           <img src={photoUrl(hero)} alt={hero[lang]} fetchPriority="high" />
@@ -53,40 +51,20 @@ export function AboutPage({ sim }: { sim: Sim }) {
         </figure>
       )}
 
-      {facts && (
-        <section className="about-stats wrap" aria-label={c.earth.eyebrow}>
-          <dl>
-            <div className="reveal">
-              <dd><StatCount value={facts.burstKm} format={(v) => fmt(v, 0, lang)} /><small>{t('u.km')}</small></dd>
-              <dt>{c.stats.alt}</dt>
-            </div>
-            <div className="reveal">
-              <dd><StatCount value={facts.flightTimeS} format={(v) => fmtTime(v).slice(0, 5)} /><small>{lang === 'ru' ? 'ч:мин' : 'h:min'}</small></dd>
-              <dt>{c.stats.time}</dt>
-            </div>
-            <div className="reveal">
-              <dd><StatCount value={facts.ascentRate} format={(v) => fmt(v, 1, lang)} /><small>{t('u.ms')}</small></dd>
-              <dt>{c.stats.rate}</dt>
-            </div>
-            <div className="reveal">
-              <dd><StatCount value={partCount} format={(v) => fmt(Math.round(v), 0, lang)} /></dd>
-              <dt>{c.stats.parts}</dt>
-            </div>
-          </dl>
-          <p className="stats-note reveal">{c.stats.note}</p>
-        </section>
-      )}
+      {facts && <FlightProfile c={c.stats} facts={facts} parts={partCount} lang={lang} u={{ km: t('u.km'), ms: t('u.ms') }} />}
 
       <section className="about-why wrap">
-        <p className="eyebrow reveal">{c.why.eyebrow}</p>
-        <p className="statement reveal">{rich(c.why.text)}</p>
+        <h2 className="side-title">{c.why.eyebrow}</h2>
+        <div>
+          <p className="statement reveal">{rich(c.why.text)}</p>
+          <p className="about-note">{c.earth.note}</p>
+        </div>
       </section>
 
       {facts && <Ascent c={c.ascent} facts={facts} lang={lang} km={t('u.km')} />}
 
       <section ref={inside} className="about-inside wrap" id="inside">
         <header className="sec-head">
-          <p className="eyebrow reveal">{c.inside.eyebrow}</p>
           <h2 className="sec-title reveal">{c.inside.title}</h2>
           <p className="sec-lead reveal">{c.inside.lead}</p>
         </header>
@@ -114,7 +92,8 @@ export function AboutPage({ sim }: { sim: Sim }) {
       <BuildLog c={c.log} lang={lang} />
 
       <section className="about-landing wrap">
-        <p className="eyebrow reveal">{c.landing.eyebrow}</p>
+        <h2 className="side-title">{c.landing.eyebrow}</h2>
+        <div>
         <p className="statement reveal">{rich(fill(c.landing.text))}</p>
         <div className="hero-cta reveal">
           <a className="btn primary big" href="#flight">
@@ -122,6 +101,7 @@ export function AboutPage({ sim }: { sim: Sim }) {
             <ArrowRight size={18} aria-hidden="true" />
           </a>
           <a className="btn big" href="#models">{c.landing.models}</a>
+        </div>
         </div>
       </section>
     </div>

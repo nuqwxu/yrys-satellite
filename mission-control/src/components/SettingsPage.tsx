@@ -1,12 +1,13 @@
 import type { Sim } from '../hooks/useSimulation';
-import { fmt, fmtDur, useT, type Key } from '../i18n';
+import { fmt, useT, type Key } from '../i18n';
 import { BALLOON_PRESETS, DEFAULT_CONFIG, LIMITS, type MissionConfig } from '../sim/config';
+import { ForecastPanel } from './settings/ForecastPanel';
 
 type NumKey = { [K in keyof MissionConfig]: MissionConfig[K] extends number ? K : never }[keyof MissionConfig];
 
 export function SettingsPage({ sim }: { sim: Sim }) {
   const { t, lang } = useT();
-  const { cfg, prediction: p, engine } = sim;
+  const { cfg, engine } = sim;
   const locked = engine.phase !== 'prelaunch';
 
   /** Поле настройки. note — заметка команды на полях: почему значение такое. */
@@ -34,89 +35,77 @@ export function SettingsPage({ sim }: { sim: Sim }) {
     );
   };
 
-  const hi = (text: string) => text.split(/\[\[(.+?)\]\]/g).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
-
   return (
     <div className="page settings">
-      {/* главный результат вкладки: одно предложение, которое меняется вместе с ползунками */}
-      <section className="panel wide forecast" aria-live="polite">
-        <h2>{t('set.forecast')}</h2>
-        {p.canFly ? (
-          <>
-            <p className="forecast-say">
-              {hi(t('set.f.sentence', { alt: fmt(p.burstAltitude / 1000, 1, lang), drift: fmt(p.driftKm, 0, lang), time: fmtDur(p.flightTimeS, lang) }))}
-            </p>
-            <p className="forecast-more">
-              {t('set.f.more', { asc: fmt(p.ascentRate0, 1, lang), land: fmt(p.landingSpeed, 1, lang), lift: fmt(p.freeLiftG, 0, lang) })}
-            </p>
-          </>
-        ) : (
-          <p className="forecast-say bad">{t('ctl.cantFly')}</p>
-        )}
-      </section>
-      {locked && <div className="alert warn wide">! {t('set.locked')}</div>}
+      <div className="set-form">
+        {locked && <div className="alert warn wide">! {t('set.locked')}</div>}
 
-      <section className="panel">
-        <h2>{t('set.site')}</h2>
-        {field('launchLat', '°', false)}
-        {field('launchLon', '°', false)}
-        {field('groundElevation', t('u.m'))}
-        {field('groundTempC', '°C')}
-        {field('groundRH', '%', true, 'note.humidity')}
-        {field('windGround', t('u.ms'))}
-        {field('windJet', t('u.ms'), true, 'note.wind')}
-        {field('windDirDeg', '°')}
-      </section>
+        <section className="panel">
+          <h2>{t('set.site')}</h2>
+          {field('launchLat', '°', false)}
+          {field('launchLon', '°', false)}
+          {field('groundElevation', t('u.m'))}
+          {field('groundTempC', '°C')}
+          {field('groundRH', '%', true, 'note.humidity')}
+          {field('windGround', t('u.ms'))}
+          {field('windJet', t('u.ms'), true, 'note.wind')}
+          {field('windDirDeg', '°')}
+        </section>
 
-      <section className="panel">
-        <h2>{t('set.balloon')}</h2>
-        <label className="field">
-          <span>{t('set.balloonType')}</span>
-          <div className="field-in">
-            <select
-              value={cfg.balloonMassG} disabled={locked}
-              onChange={(e) => {
-                const preset = BALLOON_PRESETS.find((b) => b.massG === Number(e.target.value))!;
-                sim.updateConfig({ balloonMassG: preset.massG, burstDiameterM: preset.burstDiameterM });
-              }}
-            >
-              {BALLOON_PRESETS.map((b) => (
-                <option key={b.massG} value={b.massG}>
-                  {t('set.balloonOpt', { m: b.massG, d: fmt(b.burstDiameterM, 2, lang) })}
-                </option>
-              ))}
-            </select>
-          </div>
-        </label>
-        {field('heliumM3', t('u.m3'), true, 'note.helium')}
+        <section className="panel">
+          <h2>{t('set.balloon')}</h2>
+          <label className="field">
+            <span>{t('set.balloonType')}</span>
+            <div className="field-in">
+              <select
+                value={cfg.balloonMassG} disabled={locked}
+                onChange={(e) => {
+                  const preset = BALLOON_PRESETS.find((b) => b.massG === Number(e.target.value))!;
+                  sim.updateConfig({ balloonMassG: preset.massG, burstDiameterM: preset.burstDiameterM });
+                }}
+              >
+                {BALLOON_PRESETS.map((b) => (
+                  <option key={b.massG} value={b.massG}>
+                    {t('set.balloonOpt', { m: b.massG, d: fmt(b.burstDiameterM, 2, lang) })}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </label>
+          {field('heliumM3', t('u.m3'), true, 'note.helium')}
 
-        <h2 className="sub">{t('set.q.cargo')}</h2>
-        {field('payloadMassG', t('u.g'))}
-        {field('parachuteDiameterM', t('u.m'), true, 'note.chute')}
-        {field('insulationMm', t('u.mm'), true, 'note.insulation')}
-        {field('batteryMah', t('u.mah'))}
-      </section>
+          <h2 className="sub">{t('set.q.cargo')}</h2>
+          {field('payloadMassG', t('u.g'))}
+          {field('parachuteDiameterM', t('u.m'), true, 'note.chute')}
+          {field('insulationMm', t('u.mm'), true, 'note.insulation')}
+          {field('batteryMah', t('u.mah'))}
+        </section>
 
-      <section className="panel">
-        <h2>{t('set.electronics')}</h2>
-        {field('telemetryIntervalS', t('u.s'), true, 'note.interval')}
-        {field('txPowerDbm', t('u.dbm'))}
-        <label className="field">
-          <span>{t('set.spreadingFactor')}</span>
-          <div className="field-in">
-            <select value={cfg.spreadingFactor} disabled={locked}
-              onChange={(e) => sim.updateConfig({ spreadingFactor: Number(e.target.value) as MissionConfig['spreadingFactor'] })}>
-              {[7, 8, 9, 10, 11, 12].map((sf) => <option key={sf} value={sf}>SF{sf}</option>)}
-            </select>
-          </div>
-          <small className="team-note">{t('note.sf')}</small>
-        </label>
+        <section className="panel">
+          <h2>{t('set.electronics')}</h2>
+          {field('telemetryIntervalS', t('u.s'), true, 'note.interval')}
+          {field('txPowerDbm', t('u.dbm'))}
+          <label className="field">
+            <span>{t('set.spreadingFactor')}</span>
+            <div className="field-in">
+              <select value={cfg.spreadingFactor} disabled={locked}
+                onChange={(e) => sim.updateConfig({ spreadingFactor: Number(e.target.value) as MissionConfig['spreadingFactor'] })}>
+                {[7, 8, 9, 10, 11, 12].map((sf) => <option key={sf} value={sf}>SF{sf}</option>)}
+              </select>
+            </div>
+            <small className="team-note">{t('note.sf')}</small>
+          </label>
+        </section>
 
-        <h2 className="sub">{t('set.q.which')}</h2>
-        {field('seed', '', false)}
-        <p className="muted">{t('set.seed.d')}</p>
-        <button className="btn ghost" disabled={locked} onClick={() => sim.updateConfig(DEFAULT_CONFIG)}>{t('set.defaults')}</button>
-      </section>
+        <section className="panel">
+          <h2>{t('set.q.which')}</h2>
+          {field('seed', '', false)}
+          <p className="muted">{t('set.seed.d')}</p>
+          <button className="btn ghost" disabled={locked} onClick={() => sim.updateConfig(DEFAULT_CONFIG)}>{t('set.defaults')}</button>
+        </section>
+      </div>
+
+      <ForecastPanel sim={sim} />
     </div>
   );
 }

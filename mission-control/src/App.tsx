@@ -10,7 +10,7 @@ import { preloadHeavy } from './components/Lazy';
 import { Logo } from './components/Logo';
 import { PageHero } from './components/PageHero';
 import { PlanetInfo } from './components/PlanetInfo';
-import { SpaceBackdrop } from './components/SpaceBackdrop';
+import { PlanetAccent } from './components/PlanetAccent';
 import { TAB_PLANET } from './content/planets';
 import { FLIGHT_GROUP, NAV, navOf, TABS, type Tab, type When } from './content/sections';
 import { useScrollReveal } from './hooks/useScrollReveal';
@@ -35,20 +35,6 @@ const PAGES: Partial<Record<Tab, { preload: () => Promise<unknown> }>> = {
   flight: FlightPage, systems: SystemsPage, settings: SettingsPage, models: ModelsPage, report: ReportPage, history: HistoryPage, live: LivePage,
 };
 
-/**
- * Ждём, пока новая вкладка догрузится (исчезнет заготовка), но не дольше 0,6 с — только тогда снимаем «новый кадр» перехода.
- * Проверяем таймером, а не requestAnimationFrame: пока идёт подготовка перехода, браузер кадры не рисует,
- * и rAF не срабатывает — переход замирал до встроенного тайм-аута в 4 секунды.
- */
-const pageSettled = () => new Promise<void>((resolve) => {
-  const t0 = performance.now();
-  const tick = () => {
-    if (!document.querySelector('.page-skeleton') || performance.now() - t0 > 600) resolve();
-    else setTimeout(tick, 16);
-  };
-  tick();
-});
-
 const PHASES: Phase[] = ['prelaunch', 'ascent', 'descent', 'landed'];
 
 function tabFromHash(): Tab {
@@ -62,25 +48,34 @@ const scrollToSel = (sel: string) =>
 export function App() {
   const [lang, setLang] = useState<Lang>(() => (readStored('yrys.lang') === 'en' ? 'en' : 'ru'));
   const [tab, setTabRaw] = useState<Tab>(tabFromHash);
-  // смена вкладки — плавный переход (View Transitions API там, где он есть); без него и при «уменьшении движения» — сразу
+  // смена вкладки: планету меняет холст первого экрана (PlanetCanvas), текст и содержание проявляются сами (styles.css).
+  // View Transitions API не используем: в Safari на время перехода пропадали шапка и новая планета
   const wanted = useRef<Tab>(tab); // последняя запрошенная вкладка: пока её код грузится, могут выбрать другую
   const setTabState = useCallback((id: Tab) => {
     if (id === wanted.current) return;
     wanted.current = id;
     // новая вкладка открывается с верха страницы; прокрутку делаем до отрисовки, чтобы «Полёт» мог сам прокрутить к плашке запуска
-    const go = () => { window.scrollTo({ top: 0 }); flushSync(() => setTabRaw(id)); };
-    if (typeof document.startViewTransition !== 'function' || reducedMotion()) { go(); return; }
-    // сначала догружаем код вкладки (старая страница пока живая), потом запускаем анимацию —
-    // пока идёт подготовка перехода, браузер кадры не рисует, и любое ожидание внутри выглядит как зависание
     const start = () => {
       if (wanted.current !== id) return; // пока грузилось, выбрали другую вкладку
-      // первый экран прокручен больше чем наполовину — планета не участвует в переходе отдельно (см. styles.css)
+      // тяжёлые части страницы (3D, карта) ждут, пока планеты поменяются местами
+      const show = () => {
+        window.scrollTo({ top: 0 });
+        flushSync(() => setTabRaw(id));
+      };
+      if (reducedMotion()) { show(); return; }
+      // сначала старое гаснет, потом новое проявляется. Если виден верх рабочей страницы, тёмная полоса остаётся на месте и
+      // планеты меняются на глазах; из середины страницы и с «О проекте» переходим через темноту (.curtain), чтобы не мигал фон
       const root = document.documentElement;
-      root.classList.toggle('vt-scrolled', window.scrollY > window.innerHeight * 0.4);
-      const vt = document.startViewTransition(async () => { go(); await pageSettled(); });
-      setTransition(vt.finished);
-      vt.finished.finally(() => root.classList.remove('vt-scrolled')).catch(() => {});
-      vt.ready.catch(() => {});
+      const onStage = window.scrollY < 200 && id !== 'about' && document.querySelector('.ph-band') !== null;
+      root.classList.add('page-out');
+      root.classList.toggle('page-dark', !onStage);
+      setTimeout(() => {
+        if (wanted.current !== id) return;
+        setTransition(new Promise((done) => setTimeout(done, 1250)));
+        show();
+        // новая страница уже собрана; следующий кадр — начинаем проявлять
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('page-out', 'page-dark')));
+      }, 240);
     };
     const pre = PAGES[id]?.preload();
     if (pre) pre.then(start, start); else start();
@@ -110,7 +105,7 @@ export function App() {
 
   // шапка становится плотной, когда страница прокручена
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 0);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -168,7 +163,7 @@ export function App() {
     startAndShow();
   };
   const launchBtn = (cls: string) => (
-    <a className={`btn pill ${cls} launch-${launchState}`} href="#flight" onClick={onLaunch}>
+    <a className={`btn ${cls} launch-${launchState}`} href="#flight" onClick={onLaunch}>
       {launchState === 'running' && <i className="live-dot" aria-hidden="true" />}
       {launchLabel}
     </a>
@@ -178,20 +173,18 @@ export function App() {
   const nextTab = inFlight ? FLIGHT_GROUP[(FLIGHT_GROUP.indexOf(tab) + 1) % FLIGHT_GROUP.length] : 'flight';
   const heroActions = (
     <>
-      {tab === 'flight' ? (
+      {tab === 'flight' && (
         // на «Полёте» главная кнопка первого экрана — крупный запуск
-        <button className={`btn pill solid big launch-big launch-${launchState}`} onClick={() => (running ? sim.pause() : startAndShow())}>
+        <button className={`btn primary big launch-big launch-${launchState}`} onClick={() => (running ? sim.pause() : startAndShow())}>
           {running ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
           {launchState === 'ready' ? t('brief.launch') : launchLabel}
         </button>
-      ) : (
-        <button className="btn pill solid" onClick={() => scrollToSel(tab === 'models' ? '#content' : '.ctl')}>{t('hero.open')}</button>
       )}
       {tab === 'flight' ? (
-        <button className="btn pill" onClick={() => scrollToSel('#sections')}>{t('hero.sections')}</button>
+        <button className="btn big" onClick={() => scrollToSel('#sections')}>{t('hero.sections')}</button>
       ) : (
-        <a className="btn pill" href={`#${nextTab}`}>
-          {inFlight ? t('hero.next') : t('hero.toFlight')}
+        <a className="btn big" href={`#${nextTab}`}>
+          {inFlight ? t('hero.next', { v: t(`hero.${nextTab}.title` as Key) }) : t('hero.toFlight')}
           <ArrowRight size={16} aria-hidden="true" />
         </a>
       )}
@@ -210,8 +203,8 @@ export function App() {
   return (
     <LangContext.Provider value={ctx}>
       <div className={`app ${isAbout ? 'is-about' : 'is-console'} ${scrolled ? 'is-scrolled' : ''} ${menuOpen ? 'menu-open' : ''}`}>
-        <SpaceBackdrop page={tab} />
-        <header className="nav">
+        <PlanetAccent page={tab} />
+        <header className="nav dark">
           <a className="brand" href="#about" aria-label="YRYS Mission Control">
             <Logo />
           </a>
@@ -227,16 +220,19 @@ export function App() {
             <button className="btn quiet lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
               {t('lang.switch')}
             </button>
-            {launchBtn('nav-cta')}
+            {/* на «Полёте» до старта кнопка запуска уже стоит крупно на первом экране */}
+            {!(tab === 'flight' && launchState === 'ready') && launchBtn('nav-cta')}
             <button className="btn icon burger" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="menu" aria-label={menuOpen ? t('nav.close') : t('nav.menu')}>
               {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
             </button>
           </div>
         </header>
 
+        <div className="curtain" aria-hidden="true" />
+
         {/* ——— телефон: выезжающее меню, как в макете ——— */}
         <div className="drawer-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-        <nav id="menu" className="drawer" aria-label={t('nav.main')} aria-hidden={!menuOpen} inert={!menuOpen}>
+        <nav id="menu" className="drawer dark" aria-label={t('nav.main')} aria-hidden={!menuOpen} inert={!menuOpen}>
           <Logo />
           <div className="drawer-links">{navLinks('drawer')}</div>
           {launchBtn('')}
@@ -245,14 +241,14 @@ export function App() {
         {/* первый экран один на все вкладки: холст планеты не пересоздаётся, меняются только планета и текст */}
         {isAbout ? (
           <PageHero
-            planet={planet} title="YRYS" text={<AboutHeroText sim={sim} />}
+            wide planet={planet} title="YRYS" text={<AboutHeroText sim={sim} />}
             actions={(
               <>
-                <a className="btn pill solid" href="#flight">
+                <a className="btn primary big" href="#flight">
                   {ABOUT[lang].earth.cta}
                   <ArrowRight size={16} aria-hidden="true" />
                 </a>
-                <button className="btn pill" onClick={() => scrollToSel('#inside')}>{ABOUT[lang].earth.more}</button>
+                <button className="btn big" onClick={() => scrollToSel('#inside')}>{ABOUT[lang].earth.more}</button>
               </>
             )}
           />
@@ -262,7 +258,7 @@ export function App() {
 
         {!isAbout && tab !== 'models' && (
           <>
-            <section className="hero ctl" aria-label={t('ctl.time')}>
+            <section className="hero ctl dark" aria-label={t('ctl.time')}>
               <div className="clock">
                 <span>{t(`phase.${phase}` as Key)}</span>
                 <b>T+{fmtTime(engine.t)}</b>
@@ -285,10 +281,11 @@ export function App() {
                 </div>
                 <button className="btn quiet" onClick={sim.finish} disabled={!canStart}>{t('ctl.finish')}</button>
                 <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
-                <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>
+                {!((tab === 'flight' || tab === 'systems') && phase === 'prelaunch') && <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>}
               </div>
             </section>
-            {!sim.prediction.canFly && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
+            {/* в настройках об этом говорит панель прогноза; полоса здесь сдвигала бы страницу под ползунком */}
+            {!sim.prediction.canFly && tab !== 'settings' && <div className="alert bad strip">✕ {t('ctl.cantFly')}</div>}
           </>
         )}
 
@@ -312,7 +309,7 @@ export function App() {
 
         <PlanetInfo planet={planet} />
 
-        <footer className="site-footer">
+        <footer className="site-footer dark">
           <div className="foot-about">
             <Logo />
             <p>{t('foot.what')}</p>
@@ -326,8 +323,8 @@ export function App() {
 
         {/* ——— телефон: закреплённое управление полётом ——— */}
         {!isAbout && tab !== 'models' && (
-          <div className="dock">
-            <button className="btn primary dock-main" onClick={onPrimary} disabled={!running && !canStart}>
+          <div className="dock dark">
+            <button className="btn primary dock-main" onClick={tab === 'flight' && phase === 'prelaunch' ? startAndShow : onPrimary} disabled={!running && !canStart}>
               {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
               {primaryLabel}
             </button>
@@ -378,7 +375,7 @@ function Toasts({ sim }: { sim: Sim }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toast && (
-        <div key={toast.id} className={`toast ${toast.level}`}>
+        <div key={toast.id} className={`toast dark ${toast.level}`}>
           <span>{toast.text}</span>
           <button onClick={() => setToast(null)} aria-label={t('toast.close')}><X size={16} aria-hidden="true" /></button>
         </div>

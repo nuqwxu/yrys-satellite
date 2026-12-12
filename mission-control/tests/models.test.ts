@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { airAt, isaAltitudeFromPressure, isaPressure, isaTemperature, saturationVaporPressure } from '../src/sim/atmosphere';
 import { DEFAULT_CONFIG } from '../src/sim/config';
 import { ascentRate, freeLiftN, predictFlight, windAt, descentTerminalRate } from '../src/sim/flight';
+import { EARLY_BURST_KM, forecastProfile, HALF, liftGauge } from '../src/lib/forecast';
 import { capacityFactor, consumers, openCircuitVoltage, stepBattery, thermalResistance } from '../src/sim/power';
 import { fsplDb, linkBudget, loraAirtimeS, noiseFloorDbm, radioHorizonKm } from '../src/sim/radio';
 import { SimEngine } from '../src/sim/engine';
@@ -63,6 +64,42 @@ describe('полёт аэростата', () => {
   it('скорости подъёма и спуска растут с высотой', () => {
     expect(ascentRate(DEFAULT_CONFIG, 0.1)).toBeGreaterThan(ascentRate(DEFAULT_CONFIG, 1.2));
     expect(descentTerminalRate(DEFAULT_CONFIG, 0.02)).toBeGreaterThan(25);
+  });
+});
+
+describe('панель «Прогноз полёта»', () => {
+  const cases = [{}, { heliumM3: 2.4 }, { heliumM3: 4.55 }, { heliumM3: 2.4, payloadMassG: 1150, parachuteDiameterM: 0.5 }, { heliumM3: 1.15 }, { balloonMassG: 350, burstDiameterM: 4.12 }, { groundElevation: 3000, groundTempC: -30 }];
+  it('график проходит через те же высоту разрыва и время посадки, что и прогноз', () => {
+    for (const patch of cases) {
+      const cfg = { ...DEFAULT_CONFIG, ...patch };
+      const p = predictFlight(cfg);
+      const a = forecastProfile(cfg, p)!;
+      expect(a).toHaveLength(HALF * 2);
+      expect(a[HALF - 1].km * 1000).toBeCloseTo(p.burstAltitude, 6);
+      expect(a[HALF - 1].t).toBe(p.ascentTimeS);
+      expect(a[a.length - 1].t).toBe(p.flightTimeS);
+      expect(a[a.length - 1].km * 1000).toBeCloseTo(cfg.groundElevation, 6);
+    }
+    const heavy = { ...DEFAULT_CONFIG, heliumM3: 0.8 };
+    expect(forecastProfile(heavy, predictFlight(heavy))).toBeNull();
+  });
+  it('зоны шкалы согласованы с прогнозом, маркер не выходит за шкалу и движется вправо с ростом гелия', () => {
+    for (const balloon of [{ balloonMassG: 350, burstDiameterM: 4.12 }, {}, { balloonMassG: 1000, burstDiameterM: 7.86 }]) {
+      for (const payloadMassG of [100, 500, 1500]) {
+        let last = -1;
+        for (let heliumM3 = 0.3; heliumM3 <= 5; heliumM3 += 0.1) {
+          const cfg = { ...DEFAULT_CONFIG, ...balloon, payloadMassG, heliumM3 };
+          const p = predictFlight(cfg);
+          const g = liftGauge(cfg, p);
+          expect(g.zone === 'low').toBe(!p.canFly);
+          // у самой границы шаг расчёта даёт погрешность в десятки метров
+          if (p.canFly && Math.abs(p.burstAltitude - EARLY_BURST_KM * 1000) > 50) expect(g.zone === 'early').toBe(p.burstAltitude < EARLY_BURST_KM * 1000);
+          expect(g.pos).toBeGreaterThanOrEqual(last);
+          expect(g.pos).toBeLessThanOrEqual(100);
+          last = g.pos;
+        }
+      }
+    }
   });
 });
 

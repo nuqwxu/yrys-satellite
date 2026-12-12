@@ -2,7 +2,6 @@ import { Suspense, type ComponentProps } from 'react';
 import { lazyPage, useAfterTransition } from '../lib/lazyPage';
 import { webglAvailable } from '../lib/webgl';
 import { ErrorBoundary } from './ErrorBoundary';
-import { CubeSatArt } from './about/CubeSatArt';
 import { SceneFallback } from './SceneFallback';
 
 /**
@@ -23,19 +22,6 @@ export function Scene3D(props: ComponentProps<typeof Scene3DImpl>) {
     <ErrorBoundary fallback={<SceneFallback />}>
       <Suspense fallback={<div className="scene skeleton" aria-busy="true" />}>
         <Scene3DImpl {...props} />
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-/** Спутник на первом экране «О проекте»: 3D, если WebGL есть; иначе (и пока 3D грузится) — рисунок. */
-export function HeroSat({ engineRef }: Pick<ComponentProps<typeof Scene3DImpl>, 'engineRef'>) {
-  const art = <CubeSatArt />;
-  if (!webglAvailable()) return art;
-  return (
-    <ErrorBoundary fallback={art}>
-      <Suspense fallback={art}>
-        <Scene3DImpl engineRef={engineRef} hero fallback={art} />
       </Suspense>
     </ErrorBoundary>
   );

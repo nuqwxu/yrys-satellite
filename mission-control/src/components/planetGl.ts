@@ -2,16 +2,18 @@ import { PLANETS, type PlanetId } from '../content/planets';
 import { PLANET_FRAG, PLANET_VERT } from './planetShader';
 
 /** Точка экрана (в радиусах планеты), где стоят Большое красное пятно Юпитера и тёмное пятно Нептуна. */
-const SPOT: [number, number] = [-0.16, 0.925];
+const SPOT: [number, number] = [-0.3, -0.34];
 
-/** Где на холсте стоит планета (всё в CSS px): радиус, верх шара от верха холста и центр по горизонтали. */
-export interface PlanetGeom { r: number; top: number; cx: number }
+/** Где на холсте стоит планета (всё в CSS px): радиус, верх шара от верха холста и центр по горизонтали; ball — видна целиком. */
+export interface PlanetGeom { r: number; top: number; cx: number; ball?: boolean }
 
 export interface PlanetGl {
   /** Размер холста в CSS px и плотность пикселей; затем — какая планета и где. */
   setup(planet: PlanetId, w: number, h: number, scale: number, g: PlanetGeom): void;
-  /** Нарисовать кадр с поворотом spin (рад). */
-  render(spin: number): void;
+  /** Сменить планету и её место, не меняя размер холста. */
+  place(planet: PlanetId, g: PlanetGeom): void;
+  /** Нарисовать кадр с поворотом spin (рад). over — поверх уже нарисованного (две планеты в одном кадре при переходе). */
+  render(spin: number, over?: boolean): void;
   /** Нарисовать только полосу строк [y, y + h) в пикселях холста (отсчёт снизу) — чтобы разложить тяжёлый кадр на несколько. */
   renderRows(spin: number, y: number, h: number): void;
   dispose(): void;
@@ -54,27 +56,34 @@ export function createPlanetGl(cv: HTMLCanvasElement, opts: WebGLContextAttribut
   const u = (n: string) => gl.getUniformLocation(prog, n);
   const uSpin = u('uSpin');
 
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // шейдер отдаёт цвет, уже умноженный на прозрачность
+  gl.clearColor(0, 0, 0, 0);
+
+  const place = (planet: PlanetId, g: PlanetGeom) => {
+    const p = PLANETS[planet];
+    gl.uniform1f(u('uR'), g.r);
+    gl.uniform1f(u('uG'), g.top);
+    gl.uniform1f(u('uCx'), g.cx);
+    gl.uniform1i(u('uKind'), p.kind);
+    gl.uniform3f(u('uAxis'), ...((g.ball && p.ballAxis) || p.axis));
+    gl.uniform1f(u('uSpin0'), p.spin);
+  };
+
   return {
+    place,
     setup(planet, w, h, scale, g) {
-      const p = PLANETS[planet];
       cv.width = Math.max(1, Math.round(w * scale));
       cv.height = Math.max(1, Math.round(h * scale));
       gl.viewport(0, 0, cv.width, cv.height);
       gl.uniform2f(u('uRes'), cv.width, cv.height);
       gl.uniform1f(u('uScale'), scale);
-      gl.uniform1f(u('uR'), g.r);
-      gl.uniform1f(u('uG'), g.top);
-      gl.uniform1f(u('uCx'), g.cx);
-      gl.uniform1i(u('uKind'), p.kind);
-      gl.uniform3f(u('uAxis'), ...p.axis);
-      gl.uniform1f(u('uSpin0'), p.spin);
       gl.uniform2f(u('uSpot'), ...SPOT);
-      gl.clearColor(0, 0, 0, 0);
+      place(planet, g);
     },
-    render(spin) {
+    render(spin, over = false) {
       gl.disable(gl.SCISSOR_TEST);
       gl.uniform1f(uSpin, spin);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (over) gl.enable(gl.BLEND); else { gl.disable(gl.BLEND); gl.clear(gl.COLOR_BUFFER_BIT); }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     renderRows(spin, y, h) {

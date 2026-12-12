@@ -34,7 +34,7 @@ export function lazyPage<P extends object>(load: () => Promise<ComponentType<P>>
 /* ——— «после перехода»: тяжёлые блоки (3D, карта, графики) монтируются, когда анимация смены страницы закончилась ——— */
 let transition: Promise<unknown> | null = null;
 
-/** App сообщает, что идёт переход между страницами (finished — промис View Transition). */
+/** App сообщает, что идёт переход между страницами (finished — когда планеты поменялись местами). */
 export function setTransition(finished: Promise<unknown>) {
   const mine = finished.catch(() => {}).then(() => { if (transition === mine) transition = null; });
   transition = mine;

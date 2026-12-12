@@ -26,7 +26,7 @@ export function PlanetBall({ planet, diameter, className = '' }: { planet: Plane
     <span
       ref={ref}
       className={`ball ${className}`}
-      style={{ width: diameter, height: diameter, '--pl-core': fb.core, '--pl-edge': fb.edge, '--pl-glow': fb.glow } as CSSProperties}
+      style={{ width: diameter, height: diameter, '--pl-core': fb.core, '--pl-edge': fb.edge } as CSSProperties}
       aria-hidden="true"
     >
       {url ? <img src={url} alt="" style={{ margin: -m, width: diameter + 2 * m, height: diameter + 2 * m }} /> : <i className="ball-fb" />}

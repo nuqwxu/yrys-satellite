@@ -1,5 +1,7 @@
 import type { MissionConfig } from '../sim/config';
+import { airAt } from '../sim/atmosphere';
 import { SimEngine } from '../sim/engine';
+import { balloonDiameterAt } from '../sim/flight';
 
 /** Цифры для рассказа о полёте на вкладке «О проекте». Все взяты из прогона симуляции, ничего не вписано руками. */
 export interface FlightFacts {
@@ -13,6 +15,12 @@ export interface FlightFacts {
   landingSpeed: number;
   /** диаметр оболочки в момент разрыва, м */
   burstDiameterM: number;
+  /** куда унесло ветром от точки старта, км */
+  driftKm: number;
+  /** профиль полёта для рисунка: время в секундах и высота в км, около 160 точек */
+  profile: { t: number; km: number }[];
+  /** диаметр оболочки на высоте altKm, м — по той же формуле, что и в симуляции */
+  diameterAt(altKm: number): number;
   /** состояние на подъёме при достижении высоты altKm; null, если аэростат до неё не дошёл */
   at(altKm: number): { tAir: number; tInside: number; distanceKm: number; rssi: number } | null;
 }
@@ -43,6 +51,9 @@ function compute(cfg: MissionConfig): FlightFacts | null {
     flightTimeS: engine.t,
     landingSpeed: c.landingSpeed ?? 0,
     burstDiameterM: cfg.burstDiameterM,
+    driftKm: engine.log[engine.log.length - 1].distanceKm,
+    profile: engine.log.filter((_, i, a) => i % Math.ceil(a.length / 160) === 0 || i === a.length - 1).map((r) => ({ t: r.t, km: r.alt / 1000 })),
+    diameterAt: (altKm) => Math.min(cfg.burstDiameterM, balloonDiameterAt(cfg, airAt(Math.max(altKm * 1000, cfg.groundElevation), cfg.groundElevation, cfg.groundTempC, cfg.groundRH).density)),
     at(altKm) {
       const r = ascent.find((e) => e.alt >= altKm * 1000);
       return r ? { tAir: r.tAir, tInside: r.tIntTrue, distanceKm: r.distanceKm, rssi: r.rssi } : null;

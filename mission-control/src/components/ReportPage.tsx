@@ -60,7 +60,7 @@ export function ReportPage({ sim }: { sim: Sim }) {
           </svg>
           {tropoY !== null && <span className="profile-tag ref" style={{ top: `${(tropoY / 300) * 100}%` }}>11 {t('u.km')}</span>}
           <span className="profile-dot" style={{ left: `${X(peak.t) / 10}%`, top: `${(Y(peak.alt) / 300) * 100}%` }} />
-          <span className="profile-tag peak" style={{ left: `${X(peak.t) / 10}%`, top: `${(Y(peak.alt) / 300) * 100}%` }}>
+          <span className={`profile-tag peak ${X(peak.t) > 800 ? 'is-end' : ''}`} style={{ left: `${X(peak.t) / 10}%`, top: `${(Y(peak.alt) / 300) * 100}%` }}>
             <b>{fmt(peak.alt / 1000, 1, lang)} {t('u.km')}</b>
           </span>
           <figcaption><span>T+0</span><span>{fmtDur(r.durationS, lang)}</span></figcaption>
