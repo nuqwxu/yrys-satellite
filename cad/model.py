@@ -184,7 +184,7 @@ def shell():
     room = box(0, 0, z0, 2 * i + 0.4, 2 * i + 0.4, z1 - z0).edges("|Z").fillet(R_OUT - WALL)
     dist = (2 * i - CORNER_LEG) / math.sqrt(2)
     for a in (45, 135, 225, 315):
-        web = bx(dist - WALL, dist, -30, 30, z0, z1).rotate((0, 0, 0), (0, 0, 1), a).intersect(room)
+        web = bx(dist - WEB_T, dist, -30, 30, z0, z1).rotate((0, 0, 0), (0, 0, 1), a).intersect(room)
         b = b.union(web)
     for x, y in BOSSES:
         b = b.union(boss_col(x, y, z0, z0 + BOSS_H)).union(boss_col(x, y, z1 - BOSS_H, z1, True))
@@ -613,7 +613,7 @@ def _build() -> list[Part]:
         zt_ = z_deck + PLATE
         for i, (x, y) in enumerate(holes):
             so = hexp(x, y, zt_, af, h, d)
-            fasten(f"so_{'m3' if size == 3 else 'm25'}_{h:g}", solid(so), "nylon" if size != 3 else "brass", f"{tag}{i}", (0, 0, ex - 12))
+            fasten(f"so_{'m3' if size == 3 else 'm25'}_{h:g}", solid(so), "nylon", f"{tag}{i}", (0, 0, ex - 12))
             fasten(ks, screw(x, y, zt_ + h + z_pcb_t, d, L), "steel", f"{tag}{i}t", (0, 0, ex + 14))
             fasten(ks, screw(x, y, z_deck, d, L, up=False), "steel", f"{tag}{i}b", (0, 0, ex - 40))
     mount(at(PROTO_POS, PROTO_H4), Z_DECK2, PROTO_H, 3, 135, "proto")
@@ -654,7 +654,7 @@ def _build() -> list[Part]:
         fasten("nut_m3", solid(hexp(x, DUCT_Y, z - 2.4, 5.5, 2.4, 3)), "steel", f"ductu{t}", (0, 0, e))
     # шпильки, гайки, шайбы, рым-гайки
     for i, (x, y) in enumerate(CORNERS):
-        fasten("rod", solid(cyl(x, y, 0.3, ROD_D / 2, 209.7)), "brass", str(i), (0, 0, 0))
+        fasten("rod", solid(cyl(x, y, 0.3, ROD_D / 2, 209.7)), "steel", str(i), (0, 0, 0))
         fasten("nut_m3", solid(hexp(x, y, 0.3, 5.5, 2.4, 3)), "steel", f"rod{i}a", (0, 0, -15))
         fasten("nut_m3", solid(hexp(x, y, 7, 5.5, 2.4, 3)), "steel", f"rod{i}b", (0, 0, 18))
         for k, (z, e) in enumerate(((Z_DECK2, 110), (Z_DECK3, 220))):

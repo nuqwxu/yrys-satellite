@@ -32,7 +32,7 @@ def first(parts):
 
 def assembly(parts):
     """Сборка для STEP: спутник → уровни → детали → тела. У каждого тела своё имя и цвет."""
-    root = cq.Assembly(name="YRYS_SATELLITE_rev01")
+    root = cq.Assembly(name=f"YRYS_SATELLITE_rev{REV}")
     for g, gname in GROUPS.items():
         a = cq.Assembly(name=gname)
         for p in (q for q in parts if q.group == g):
@@ -50,7 +50,7 @@ def assembly(parts):
 
 def step(parts):
     d = OUT / "step"; (d / "parts").mkdir(parents=True, exist_ok=True)
-    f = d / "yrys_satellite_rev01.step"
+    f = d / f"yrys_satellite_rev{REV}.step"
     assembly(parts).export(str(f))
     r = cq.importers.importStep(str(f)).vals()
     a = sum(len(p.shape.Solids()) for p in parts); b = sum(len(s.Solids()) for s in r)

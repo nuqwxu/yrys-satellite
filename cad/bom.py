@@ -1,5 +1,7 @@
 """Спецификация: названия, материалы, массы. Количество берётся из модели, масса печатных деталей — из объёма тел."""
 import csv
+import json
+from pathlib import Path
 from params import *
 
 T = "TBD"
@@ -60,19 +62,19 @@ B = {
  "w_mag": ("Жгут W14 Dupont: магнитометр", "Dupont harness W14: magnetometer", "Медь / Cu", HAND, 4),
  "w_coax_lora": ("Коаксиал W15: LoRa → SMA", "Coax W15: LoRa to SMA", "RG178 / 1.37", BUY, 2),
  "w_coax_gps": ("Коаксиал W16: антенна GPS", "Coax W16: GPS antenna", "RG178 / 1.13", BUY, 1),
- "rod": ("Шпилька M3 × 210", "Threaded rod M3 × 210", "Латунь / brass", "Отрезать от прутка / cut", None),
+ "rod": ("Шпилька M3 × 210", "Threaded rod M3 × 210", "Алюминий / Al", "Отрезать от прутка / cut", None),
  "eye_nut": ("Рым-гайка M3", "Eye nut M3", "A2", BUY, None),
  "scr_m3x8c": ("Винт M3 × 8 потайной ISO 10642", "Countersunk screw M3 × 8", "A2", BUY, None),
  "scr_m3x10c": ("Винт M3 × 10 потайной ISO 10642", "Countersunk screw M3 × 10", "A2", BUY, None),
  "scr_m3x6": ("Винт M3 × 6 ISO 7380", "Button screw M3 × 6", "A2", BUY, None),
  "scr_m3x10": ("Винт M3 × 10 ISO 7380", "Button screw M3 × 10", "A2", BUY, None),
  "scr_m3x12": ("Винт M3 × 12 ISO 7380", "Button screw M3 × 12", "A2", BUY, None),
- "scr_m25x5": ("Винт M2,5 × 5", "Pan screw M2.5 × 5", "A2", BUY, None),
+ "scr_m25x5": ("Винт M2,5 × 5", "Pan screw M2.5 × 5", "Нейлон / nylon", BUY, None),
  "nut_m3": ("Гайка M3 ISO 4032", "Hex nut M3", "A2", BUY, None),
  "wash_m3": ("Шайба 3 ISO 7089", "Washer 3", "A2", BUY, None),
  "ins_m3": ("Втулка вплавляемая M3 × 4", "Heat-set insert M3 × 4", "Латунь / brass", BUY, None),
  "ins_m25": ("Втулка вплавляемая M2,5 × 4", "Heat-set insert M2.5 × 4", "Латунь / brass", BUY, None),
- "so_m3_8": ("Стойка M3 × 8", "PCB standoff M3 × 8", "Латунь / brass", BUY, None),
+ "so_m3_8": ("Стойка M3 × 8", "PCB standoff M3 × 8", "Нейлон / nylon", BUY, None),
  "so_m25_6": ("Стойка M2,5 × 6", "PCB standoff M2.5 × 6", "Нейлон / nylon", BUY, None),
  "so_m25_10": ("Стойка M2,5 × 10", "PCB standoff M2.5 × 10", "Нейлон / nylon", BUY, None),
  "so_m25_15": ("Стойка M2,5 × 15", "PCB standoff M2.5 × 15", "Нейлон / nylon", BUY, None),
@@ -86,16 +88,27 @@ def key_of(p):
     return "foam_side" if p.key in ("foam_left", "foam_right") else p.key
 
 def _rho(mat):
-    for k, v in (("PETG", RHO["PETG"]), ("XPS", RHO["XPS"]), ("Латунь", RHO["brass"]), ("Нейлон", RHO["nylon"]), ("A2", RHO["A2"])):
+    for k, v in (("PETG", RHO["PETG"]), ("XPS", RHO["XPS"]), ("Латунь", RHO["brass"]), ("Алюминий", RHO["Al"]), ("Нейлон", RHO["nylon"]), ("A2", RHO["A2"])):
         if mat.startswith(k):
             return v
+
+_SLICED = Path(__file__).parent / "print_mass.json"
+SLICED = json.loads(_SLICED.read_text()) if _SLICED.exists() else {}
+
+def sliced(k, cm3):
+    """Масса из слайсера. Если деталь или настройки печати с тех пор изменились, числу верить нельзя → None."""
+    s = SLICED.get(k)
+    want = list(PRINT_STRONG if k in STRONG else PRINT_LIGHT)
+    return s["g"] if s and abs(s["cm3"] - cm3) < 0.01 * cm3 and s["print"] == want else None
 
 def unit_mass(p):
     """(масса г, расчётная ли она)"""
     ru, en, mat, how, m = B[key_of(p)]
     if m is not None:
         return m, False
-    return sum(s.Volume() for _, s, _ in p.bodies) * _rho(mat) / 1000, True
+    cm3 = sum(s.Volume() for _, s, _ in p.bodies) / 1000
+    g = sliced(p.key, cm3) if mat == PET else None
+    return (cm3 * _rho(mat) if g is None else g), True
 
 def mass_table(parts):
     rows, tot, mom = {}, 0.0, [0.0, 0.0, 0.0]
@@ -143,4 +156,4 @@ def write_csv(rows, path):
         w.writerow(["№", "Наименование", "Name", "Кол-во", "Размеры, мм", "Материал", "Масса 1 шт., г", "Масса всего, г", "Масса получена", "Изготовление"])
         for r in rows:
             w.writerow([r["no"], r["ru"], r["en"], r["qty"], r["dims"], r["mat"], f"{r['unit']:.2f}", f"{r['unit'] * r['qty']:.1f}",
-                        "расчёт по модели" if r["calc"] else "типовая, TBD — взвесить", r["how"]])
+                        ("слайсер" if r["mat"] == PET else "расчёт по модели") if r["calc"] else "типовая, TBD — взвесить", r["how"]])
