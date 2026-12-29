@@ -38,7 +38,12 @@ export function SettingsPage({ sim }: { sim: Sim }) {
   return (
     <div className="page settings">
       <div className="set-form">
-        {locked && <div className="alert warn wide">! {t('set.locked')}</div>}
+        {locked && (
+          <div className="set-lock wide">
+            <p>{t('set.locked')}</p>
+            <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
+          </div>
+        )}
 
         <section className="panel">
           <h2>{t('set.site')}</h2>

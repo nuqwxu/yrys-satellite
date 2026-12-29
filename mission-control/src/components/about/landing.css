@@ -1,0 +1,32 @@
+/* Посадка: снимок со спутника во всю ширину. Подписи на снимке ставим в долях от его размера, поэтому снимок не обрезаем. */
+.yrys-landing { position: relative; isolation: isolate; background: var(--space); }
+.yrys-landing-frame { position: relative; overflow: hidden; }
+.yrys-landing-map { position: relative; }
+.yrys-landing-map img, .yrys-landing-map svg { display: block; width: 100%; height: auto; }
+.yrys-landing-map svg { position: absolute; inset: 0; height: 100%; }
+/* верх и низ уходят в фон страницы, левый нижний угол темнее под текстом */
+.yrys-landing-map::after { content: ''; position: absolute; inset: 0; background:
+  linear-gradient(180deg, var(--space), transparent 22%, transparent 78%, var(--space)),
+  linear-gradient(32deg, rgba(4, 7, 12, .92) 14%, rgba(4, 7, 12, .7) 32%, rgba(4, 7, 12, .1) 56%); }
+.yrys-landing-map > :is(svg, span) { z-index: 1; }
+.yrys-landing-path, .yrys-landing-halo { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.yrys-landing-halo { stroke: rgba(4, 7, 12, .45); stroke-width: 7; }
+.yrys-landing-point { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); width: 16px; height: 16px; margin: -8px; border: 3px solid var(--space); border-radius: 50%; background: #fff; }
+.yrys-landing-point b { position: absolute; left: 20px; top: 50%; translate: 0 -50%; padding: 5px 10px; border-radius: 4px; background: rgba(4, 7, 12, .82); font-size: 16px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+.yrys-landing-point.is-left b { left: auto; right: 20px; }
+/* 24 км — вся ширина снимка, 2 км — двенадцатая часть */
+.yrys-landing-scale { position: absolute; right: var(--page-x); bottom: 40px; width: 8.333%; padding-bottom: 6px; border: solid #fff; border-width: 0 2px 2px; font-size: 15px; line-height: 1; text-align: center; text-shadow: 0 0 6px var(--space); }
+.yrys-landing-copy { position: absolute; z-index: 2; bottom: 88px; left: var(--page-x); display: grid; gap: 22px; }
+.yrys-landing-copy p { max-width: 25em; font-size: 20px; line-height: 1.45; text-wrap: pretty; }
+.yrys-landing-note { padding: 14px var(--page-x) 0; font-size: 15px; color: var(--text-2); }
+
+/* узкий экран: текст над снимком, снимок крупнее экрана и сдвинут так, чтобы посадка была посередине */
+@media (max-width: 900px) {
+  .yrys-landing-copy { position: static; padding: 56px var(--page-x) 18px; }
+  .yrys-landing-copy p { font-size: 18px; }
+  .yrys-landing-map { --zoom: 2.15; width: calc(var(--zoom) * 100%); left: clamp(100% - var(--zoom) * 100%, 50% - var(--x) * var(--zoom) * 100%, 0%); }
+  .yrys-landing-map::after { background: linear-gradient(180deg, var(--space), transparent 18%, transparent 84%, var(--space)); }
+  .yrys-landing-point b { left: 50%; top: 24px; translate: -50% 0; }
+  .yrys-landing-point.is-left b { right: auto; left: 50%; }
+  .yrys-landing-scale { width: 17.917%; }
+}

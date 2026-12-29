@@ -16,10 +16,10 @@ const TimeChartImpl = lazyPage(() => import('./Charts').then((m) => m.TimeChart)
 
 export function Scene3D(props: ComponentProps<typeof Scene3DImpl>) {
   const ready = useAfterTransition();
-  if (!webglAvailable()) return <SceneFallback />;
+  if (!webglAvailable()) return <SceneFallback engineRef={props.engineRef} />;
   if (!ready) return <div className="scene skeleton" aria-busy="true" />;
   return (
-    <ErrorBoundary fallback={<SceneFallback />}>
+    <ErrorBoundary fallback={<SceneFallback engineRef={props.engineRef} />}>
       <Suspense fallback={<div className="scene skeleton" aria-busy="true" />}>
         <Scene3DImpl {...props} />
       </Suspense>

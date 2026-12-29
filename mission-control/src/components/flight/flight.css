@@ -1,0 +1,84 @@
+/* «Полёт»: кадр полёта от левого края окна, справа показания. Высота кадра — окно минус шапка и строка времени. */
+.fl { display: block; }
+.fl-cockpit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(380px, 470px); margin: 0 calc(-1 * var(--page-x)); }
+.fl-scene { position: relative; height: calc(100svh - var(--nav-h) - var(--ctl-h)); min-height: 560px; max-height: 940px; }
+.fl-scene .yrys-flight-scene:not(.is-full) .yrys-scene-viewport { min-height: 0; } /* высоту задаёт пульт, иначе сцена накрывает показания */
+.fl-scene .yrys-scene-controls, .fl-scene .yrys-scene-foot { padding-inline: var(--page-x); }
+.fl-scene > :not(.sr-only) { height: 100%; border-radius: 0; } /* сцена или схема, если нет WebGL */
+.fl-side { display: flex; flex-direction: column; padding: 30px var(--page-x) 24px 40px; }
+.fl-lead .tile { padding: 0; border: 0; }
+.fl-lead .tile-label { font-size: 18px; }
+.fl-lead .tile-value { margin: 4px 0 2px; font-size: clamp(104px, 9.6vw, 148px); line-height: 0.86; font-weight: 800; overflow: visible; }
+.fl-lead .tile-value.is-text { font-size: 30px; line-height: 3.4; }
+.fl-lead .tile-value small { font-size: 26px; }
+.fl-lead .tile-note { font-size: 16px; color: var(--text-2); }
+.fl-four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 22px; }
+.fl-four .tile-value { font-size: 52px; }
+.fl-rows { display: grid; margin-top: auto; padding-top: 14px; }
+.fl-rows .tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 14px; padding: 7px 0; }
+.fl-rows .tile-value { font-size: 26px; }
+.fl-rows .tile-value small { font-size: 15px; }
+.fl-rows .tile-value.is-text { font-size: 16px; line-height: 1.6; }
+.fl-rows .tile-note { grid-column: 1 / -1; min-height: 0; }
+.fl-brief { justify-content: center; }
+.fl-brief > h2 { margin-bottom: 14px; font-size: clamp(48px, 4.4vw, 68px); }
+.fl-brief h3 { margin: 26px 0 4px; font-size: 18px; font-weight: 650; }
+
+.fl-two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 56px; margin-top: 72px; }
+.fl-two h2 { font-size: 46px; }
+.fl-map { display: flex; flex-direction: column; }
+.fl-map h2 { margin-bottom: 18px; }
+.fl-map .map-wrap { flex: 1; display: flex; }
+.fl-map .map { flex: 1; width: 100%; height: auto; min-height: 420px; }
+
+.fl-charts { margin-top: 84px; }
+.fl-charts > .chart > figcaption { font: 750 46px/1 var(--cond); margin-bottom: 14px; }
+.fl-small { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 48px; }
+.fl-small > * { margin-top: 0 !important; }
+.fl .p-insights { margin-top: 84px; padding-top: 40px; border-top: 1px solid var(--line-2); }
+
+/* профиль атмосферы */
+.ap { display: flex; flex-direction: column; }
+.ap figcaption p { margin: 8px 0 18px; font-size: 18px; line-height: 1.4; color: var(--text-2); }
+.ap-plot { position: relative; flex: 1; min-height: 400px; margin: 0 0 30px 34px; border-left: 2px solid var(--text); border-bottom: 2px solid var(--text); touch-action: pan-y; cursor: crosshair; }
+.ap-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ap-grid { stroke: var(--line); vector-effect: non-scaling-stroke; }
+.ap-grid.is-zero { stroke: var(--line-2); }
+.ap-isa { fill: none; stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.ap-km, .ap-t { position: absolute; font-size: 15px; line-height: 1; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ap-km { right: calc(100% + 9px); translate: 0 -50%; }
+.ap-t { top: calc(100% + 10px); translate: -50% 0; }
+.ap-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border: 1.5px solid var(--blue); border-radius: 50%; background: var(--blue); }
+.ap-dot.is-out { background: var(--bg); }
+.ap-now { position: absolute; pointer-events: none; }
+.ap-now > i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 50%; background: var(--go); }
+.ap-now > span { position: absolute; left: 16px; top: 0; translate: 0 -50%; padding: 3px 8px; background: var(--bg); font-size: 15px; line-height: 1.15; white-space: nowrap; }
+.ap-now.is-left > span { left: auto; right: 16px; }
+.ap-now b { display: block; font: 750 30px/1 var(--cond); font-variant-numeric: tabular-nums; }
+.ap-wait { position: absolute; left: 22%; right: 24px; bottom: 34px; color: var(--text-2); }
+.ap-key { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; font-size: 15px; line-height: 1.35; color: var(--text-2); }
+.ap-key li { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 8px; }
+.k-dot { justify-self: center; width: 9px; height: 9px; border: 1.5px solid var(--blue); border-radius: 50%; background: var(--blue); }
+.k-dot.is-out { background: var(--bg); }
+.k-isa { border-top: 2px dashed var(--text-2); }
+
+@media (max-width: 1180px) {
+  .fl-cockpit { grid-template-columns: minmax(0, 1fr); }
+  .fl-scene { height: 62svh; min-height: 440px; }
+  .fl-side { padding: 28px var(--page-x) 0; }
+  .fl-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .fl-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+  .fl-two { grid-template-columns: minmax(0, 1fr); margin-top: 56px; }
+  .fl-small { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .fl-scene { height: 58svh; min-height: 380px; }
+  .fl-lead .tile-value { font-size: 104px; }
+  .fl-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+  .fl-four .tile-value { font-size: 44px; }
+  .fl-rows { grid-template-columns: minmax(0, 1fr); }
+  .fl-two h2, .fl-charts > .chart > figcaption { font-size: 38px; }
+  .fl-map .map { min-height: 340px; }
+  .ap-plot { min-height: 360px; margin-left: 42px; }
+  .ap-now > span { padding: 2px 6px; }
+}

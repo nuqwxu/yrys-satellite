@@ -1,0 +1,47 @@
+.yrys-balloon-stage { position: absolute; inset: 0; pointer-events: none; }
+.yrys-balloon-stage .yrys-balloon-canvas { position: absolute; inset: 0; visibility: hidden; }
+.yrys-balloon-stage.is-ready .yrys-balloon-canvas { visibility: visible; }
+.yrys-balloon-stage.is-ready .yrys-balloon-poster { visibility: hidden; }
+.yrys-balloon-stage canvas { display: block; width: 100%; height: 100%; }
+.yrys-balloon-poster { position: absolute; left: 50%; top: 0; height: 100%; width: auto; translate: -50% 0; pointer-events: none; }
+
+.yrys-flight-scene { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; width: 100%; flex: 1; background: var(--space); color: #fff; border-radius: var(--r); }
+.yrys-flight-scene.is-full { position: fixed; inset: 0; z-index: 1300; width: 100%; height: 100dvh; border-radius: 0; }
+.yrys-flight-scene .yrys-scene-viewport { position: relative; min-height: clamp(345px, 52vw, 670px); overflow: hidden; background: #507aa6; }
+.yrys-flight-scene.is-full .yrys-scene-viewport { min-height: 0; }
+.yrys-flight-scene .yrys-scene-canvas { position: absolute; inset: 0; }
+.yrys-flight-scene .yrys-scene-canvas:focus-visible { outline: 3px solid var(--go); outline-offset: -4px; z-index: 1; }
+.yrys-flight-scene .yrys-scene-canvas canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.yrys-flight-scene .yrys-scene-canvas canvas:active { cursor: grabbing; }
+.yrys-flight-scene .yrys-scene-controls { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 8px; pointer-events: none; }
+.yrys-flight-scene .yrys-scene-controls > * { pointer-events: auto; }
+.yrys-flight-scene .yrys-scene-controls .seg, .yrys-flight-scene .yrys-scene-controls .btn { background: var(--space); color: #fff; }
+.yrys-flight-scene .yrys-scene-controls .seg button { color: inherit; }
+.yrys-flight-scene .yrys-scene-controls .seg { max-width: 100%; border-color: #aab7c6; }
+.yrys-flight-scene .yrys-scene-controls .seg button { padding-inline: clamp(6px, 1.2vw, 14px); white-space: normal; font-size: clamp(14px, 2.5vw, 16px); }
+.yrys-flight-scene .yrys-scene-controls .seg button.on { background: var(--go); color: var(--ink); }
+.yrys-flight-scene .yrys-scene-controls .btn { color: #fff; border-color: #aab7c6; white-space: normal; font-size: 14px; padding-inline: 9px; }
+.yrys-flight-scene .yrys-scene-controls .yrys-label-switch, .yrys-flight-scene .yrys-scene-controls .yrys-scene-expand { display: inline-grid; grid-auto-flow: column; gap: 5px; place-content: center; align-items: center; flex: none; min-width: 42px; min-height: 42px; }
+.yrys-flight-scene .yrys-scene-controls .yrys-label-switch[aria-pressed="true"] { border-color: var(--go); }
+.yrys-flight-scene .yrys-scene-controls :focus-visible { outline: 3px solid var(--go); }
+.yrys-flight-scene .yrys-scene-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 6px 10px; color: #fff; }
+.yrys-flight-scene .yrys-scene-caption { font-size: 14px; line-height: 1.35; margin: 0; }
+.yrys-flight-scene .yrys-scene-labels { position: absolute; inset: 0; pointer-events: none; }
+.yrys-flight-scene .yrys-scene-label { position: absolute; height: 44px; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.yrys-flight-scene .yrys-scene-label span { position: absolute; top: 50%; left: 0; translate: 0 -50%; padding: 4px 8px; border-radius: var(--r); background: var(--space); overflow-wrap: anywhere; }
+.yrys-flight-scene .yrys-scene-label[data-side="left"] span { left: auto; right: 0; }
+.yrys-flight-scene .yrys-scene-label i { position: absolute; top: 0; left: 0; height: 2px; margin-top: -1px; background: var(--space); transform-origin: left; }
+.yrys-flight-scene .yrys-scene-hud { white-space: nowrap; font: 700 22px/1.15 var(--cond); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .yrys-flight-scene { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .yrys-flight-scene .yrys-scene-controls { position: relative; gap: 4px; padding: 4px; pointer-events: auto; }
+  .yrys-flight-scene .yrys-scene-controls .seg { flex: 1; min-width: 0; }
+  .yrys-flight-scene .yrys-scene-controls .seg button { flex: 1 1 auto; padding-inline: 5px; min-width: 0; font-size: 13px; line-height: 1.1; }
+  .yrys-flight-scene .yrys-scene-controls .yrys-label-switch span, .yrys-flight-scene .yrys-scene-caption span { display: none; }
+}
+.yrys-scene-fallback { isolation: isolate; position: relative; overflow: hidden; min-height: 345px; display: grid; align-content: end; background: #122744; color: #fff; }
+.yrys-flight-scene .yrys-scene-fallback { position: absolute; inset: 0; min-height: 0; }
+.yrys-scene-fallback .yrys-fallback-readout { position: relative; width: fit-content; max-width: 48%; margin: 8px; padding: 8px; border-radius: var(--r); background: var(--space); font-size: 14px; line-height: 1.35; }
+.yrys-scene-fallback .yrys-fallback-readout b { font: 750 26px/1 var(--cond); }
+.yrys-balloon-slot { position: absolute; inset: 0; pointer-events: none; }
+.yrys-balloon-slot .yrys-balloon-frame, .yrys-balloon-stage .yrys-balloon-frame { position: absolute; inset: 0; }

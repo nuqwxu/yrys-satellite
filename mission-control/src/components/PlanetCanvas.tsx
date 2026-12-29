@@ -2,37 +2,21 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties 
 import { PLANETS, type PlanetId } from '../content/planets';
 import { createPlanetGl, type PlanetGeom, type PlanetGl } from './planetGl';
 
-/** Сколько CSS px над верхом планеты оставлено под свечение атмосферы. */
-export const PLANET_GLOW = 140;
-
-/** horizon — дуга горизонта во всю ширину (первый экран), side — планета справа в полосе рабочей страницы. */
-export type PlanetView = 'horizon' | 'side';
-
 /**
- * Где стоит планета в блоке w × h.
- * side: планета восходит из-за нижней линии полосы, как Земля на первом экране, — срезает её только эта линия.
+ * Где стоит планета в полосе w × h: она восходит из-за нижней линии, как Земля на обложке, — срезает её только эта линия.
  * Сатурн виден целиком и меньше остальных: он узнаётся только вместе с кольцом.
  */
-export function planetGeom(planet: PlanetId, w: number, h: number, view: PlanetView): PlanetGeom {
-  if (view === 'side') {
-    const phone = w <= 760;
-    const inner = Math.min(w - 64, 1360);
-    const right = (w + inner) / 2; // правый край колонки
-    if (PLANETS[planet].whole) {
-      const r = phone ? 32 : Math.min(inner * 0.077, 105);
-      return phone ? { r, top: h - 58 - r, cx: w - 84, ball: true } : { r, top: h * 0.56 - r, cx: right - r * 2.36, ball: true };
-    }
-    if (phone) return { r: w < 350 ? 62 : 84, top: h - (w < 350 ? 62 : 90), cx: w - (w < 350 ? 62 : 92), ball: true };
-    const r = Math.min(inner * 0.21, 285);
-    return { r, top: h - r * 0.94, cx: right - r, ball: true };
-  }
+export function planetGeom(planet: PlanetId, w: number, h: number): PlanetGeom {
+  const phone = w <= 760;
+  const inner = Math.min(w - 64, 1360);
+  const right = (w + inner) / 2; // правый край колонки
   if (PLANETS[planet].whole) {
-    const r = Math.max(60, Math.min(w * 0.19, (h - PLANET_GLOW) * 0.4, 240));
-    return { r, top: Math.max(PLANET_GLOW * 0.5, (h - 2.1 * r) * 0.45), cx: w / 2 };
+    const r = phone ? 32 : Math.min(inner * 0.077, 105, h * 0.27);
+    return phone ? { r: 26, top: h - 40 - 26, cx: w - 78, ball: true } : { r, top: h * 0.6 - r, cx: right - r * 2.36, ball: true };
   }
-  // чем больше радиус, тем положе дуга: так край Земли и виден с большой высоты
-  const r = w < 760 ? w * 1.05 : Math.min(Math.max(w * 0.78, 620), 1500);
-  return { r, top: PLANET_GLOW, cx: w / 2 };
+  if (phone) return { r: 74, top: h - 66, cx: w - 88, ball: true };
+  const r = Math.min(inner * 0.21, 285, (h - 48) / 0.94); // верх шара не заходит под шапку
+  return { r, top: h - r * 0.94, cx: right - r, ball: true };
 }
 
 /** Сколько длится смена планет при переходе между рабочими страницами, мс. */
@@ -42,36 +26,48 @@ const SWAP_MS = 1200;
 const risen = (g: PlanetGeom, h: number, k: number): PlanetGeom => ({ ...g, top: g.top + (1 - k) * (h - g.top + 40) });
 
 /**
- * Большая планета внизу первого экрана. Холст занимает весь родительский блок (.ph-planet), планета медленно
+ * Планета в тёмной полосе рабочей страницы. Холст занимает весь родительский блок (.ph-planet), планета медленно
  * вращается, пока видна (кроме prefers-reduced-motion). Без WebGL вместо неё круг из CSS-градиента.
  */
-export const PlanetCanvas = memo(function PlanetCanvas({ planet, view = 'horizon' }: { planet: PlanetId; view?: PlanetView }) {
+export const PlanetCanvas = memo(function PlanetCanvas({ planet }: { planet: PlanetId }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [ok, setOk] = useState(false);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
 
-  // размер родителя; на телефоне высота окна прыгает при прокрутке — мелкие изменения высоты не считаем
+  // размер родителя
   useLayoutEffect(() => {
     const host = ref.current?.parentElement;
     if (!host) return;
     const measure = (force = false) => {
       const w = host.clientWidth;
       const h = host.clientHeight;
-      setBox((b) => (!force && b && b.w === w && Math.abs(b.h - h) < (view === 'side' ? 1 : 80) ? b : { w, h }));
+      setBox((b) => (!force && b && b.w === w && Math.abs(b.h - h) < 1 ? b : { w, h }));
     };
-    measure(true); // сменился вид или текст страницы — старый размер не подходит, даже если разница невелика
+    measure(true); // сменился текст страницы — старый размер не подходит, даже если разница невелика
     if (typeof ResizeObserver === 'undefined') return;
     let timer = 0;
     const ro = new ResizeObserver(() => { window.clearTimeout(timer); timer = window.setTimeout(() => measure(), 120); });
     ro.observe(host);
     return () => { ro.disconnect(); window.clearTimeout(timer); };
-  }, [view, planet]);
+  }, [planet]);
 
   // WebGL и шейдер создаются один раз: компиляция шейдера — самая тяжёлая часть, при смене вкладки её не повторяем
   const glRef = useRef<PlanetGl | null | undefined>(undefined);
   useEffect(() => () => { glRef.current?.dispose(); glRef.current = undefined; }, []);
 
-  const before = useRef<{ planet: PlanetId; view: PlanetView } | null>(null); // что стояло на холсте до этого
+  // видеокарта отобрала контекст (мало памяти, сон компьютера): показываем круг-замену, после возврата рисуем заново
+  const [epoch, setEpoch] = useState(0);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const lost = (e: Event) => { e.preventDefault(); glRef.current = null; setEpoch((n) => n + 1); };
+    const back = () => { glRef.current = undefined; setEpoch((n) => n + 1); };
+    cv.addEventListener('webglcontextlost', lost);
+    cv.addEventListener('webglcontextrestored', back);
+    return () => { cv.removeEventListener('webglcontextlost', lost); cv.removeEventListener('webglcontextrestored', back); };
+  }, []);
+
+  const before = useRef<PlanetId | null>(null); // что стояло на холсте до этого
   const swapRef = useRef<{ from: PlanetId; to: PlanetId; t1: number; alone: boolean } | null>(null);
 
   useEffect(() => {
@@ -85,7 +81,7 @@ export const PlanetCanvas = memo(function PlanetCanvas({ planet, view = 'horizon
     const scale = Math.min(window.devicePixelRatio || 1, box.w > 1600 ? 1 : 1.25);
     cv.style.width = `${box.w}px`;
     cv.style.height = `${box.h}px`;
-    pgl.setup(planet, box.w, box.h, scale, planetGeom(planet, box.w, box.h, view));
+    pgl.setup(planet, box.w, box.h, scale, planetGeom(planet, box.w, box.h));
 
     // вращение: угловая скорость Земли условная (полный оборот ≈ 17 минут), у остальных — в долях от неё
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -93,16 +89,16 @@ export const PlanetCanvas = memo(function PlanetCanvas({ planet, view = 'horizon
     const t0 = performance.now();
     const spinNow = () => p.spin + (reduce ? 0 : ((performance.now() - t0) / 1000) * OMEGA * p.rate);
     const was = before.current;
-    before.current = { planet, view };
-    const home = planetGeom(planet, box.w, box.h, view);
-    if (was && was.planet !== planet) swapRef.current = was.view === 'side' && view === 'side' && !reduce ? {
-      from: was.planet, to: planet, t1: -1,
+    before.current = planet;
+    const home = planetGeom(planet, box.w, box.h);
+    if (was && was !== planet) swapRef.current = !reduce ? {
+      from: was, to: planet, t1: -1,
       alone: document.documentElement.classList.contains('page-dark'), // пришли через темноту: старую планету не видели, показываем только восход новой
     } : null;
     const sw = swapRef.current; // если посреди смены изменился размер холста, она продолжается с того же места
     let swap = 0;
     if (sw && sw.to === planet) {
-      const oldHome = planetGeom(sw.from, box.w, box.h, view);
+      const oldHome = planetGeom(sw.from, box.w, box.h);
       const draw = (x: number) => {
         const out = Math.min(1, x / 0.5);
         const inn = Math.min(1, Math.max(0, (x - 0.28) / 0.72));
@@ -152,9 +148,9 @@ export const PlanetCanvas = memo(function PlanetCanvas({ planet, view = 'horizon
       io?.disconnect();
       document.removeEventListener('visibilitychange', kick);
     };
-  }, [planet, box, view]);
+  }, [planet, box, epoch]);
 
-  const g = box ? planetGeom(planet, box.w, box.h, view) : null;
+  const g = box ? planetGeom(planet, box.w, box.h) : null;
   const fb = PLANETS[planet].fallback;
   return (
     <>

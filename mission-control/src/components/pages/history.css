@@ -1,0 +1,95 @@
+.history-work.page {
+  --history-blue: var(--blue);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(30px, 5vw, 64px);
+  font-variant-numeric: tabular-nums;
+}
+.history-work .panel h2 { font-size: clamp(34px, 5vw, 60px); margin-bottom: 12px; scroll-margin-top: calc(var(--nav-h) + 16px); }
+.history-work .history-source { color: var(--text-2); }
+.history-work .hist-tools .field-inline { min-width: 0; flex-wrap: wrap; }
+.history-work .hist-tools select { max-width: min(100%, 260px); }
+.history-work .hist-tools .seg { max-width: 100%; overflow: visible; flex-wrap: wrap; }
+.history-work .hist-tools .seg button { min-height: 40px; padding-inline: clamp(6px, 1vw, 13px); }
+.history-work .history-scroll-note { font-size: 15px; color: var(--text-2); margin-bottom: 8px; }
+.history-work .table-scroll { overflow: auto; max-height: min(61vh, 560px); border: 1px solid var(--line-2); border-radius: var(--r); }
+.history-work .table-scroll table { border-collapse: separate; border-spacing: 0; }
+.history-work .table-scroll :is(th, td) { padding: 9px 12px; background: var(--bg); }
+.history-work .table-scroll thead th { position: sticky; z-index: 2; top: 0; vertical-align: middle; background: var(--raised); }
+.history-work .meas tr > :first-child { position: sticky; left: 0; border-right: 1px solid var(--line-2); }
+.history-work .meas thead tr > :first-child { z-index: 3; }
+.history-work .meas tbody tr > .history-time { z-index: 1; font-weight: 600; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.history-work .table-scroll tbody tr:hover > :is(td, th) { background: color-mix(in srgb, var(--bg), var(--text) 7%); }
+.history-work .table-scroll tbody tr.sel td { background: color-mix(in srgb, var(--bg), var(--blue) 10%); }
+.history-work .table-scroll tbody tr.sel td:first-child { box-shadow: inset 3px 0 var(--history-blue); }
+.history-work .table-scroll .muted { padding-inline: 12px; }
+.history-work .pager { flex-wrap: wrap; justify-content: flex-start; }
+.history-work .pager .muted { flex-basis: 100%; }
+.history-work .archive-profile { width: 132px; }
+.history-work .archive-profile svg { width: 100%; display: block; }
+.history-work .archive-profile figcaption { color: var(--text-2); font-size: 14px; }
+.history-work .archive-profile-base { stroke: var(--line-2); }
+.history-work .archive-profile-trace { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.history-work .history-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+.history-work .history-comparison .chart { margin: 0; }
+.history-work .history-comparison figcaption { flex-wrap: wrap; }
+.history-work .history-comparison .recharts-cartesian-axis-tick-value { fill: var(--text-2); font: 14px var(--sans); }
+.history-work .history-series { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 24px; list-style: none; padding: 9px 0; margin: 0; border-block: 1px solid var(--line); }
+.history-work .history-series li { display: flex; align-items: center; gap: 10px; }
+.history-work .history-series svg { width: 44px; height: 12px; }
+.history-work .history-series path { stroke-width: 3; }
+.history-work :focus-visible { outline-color: var(--text); }
+.history-work .table-scroll input:focus-visible { outline-offset: 2px; }
+.history-work .btn { white-space: normal; padding-block: 5px; }
+.history-work.page:is(.dark *) { --history-blue: color-mix(in srgb, var(--blue), white 42%); }
+@media (max-width: 730px) {
+  .history-work .history-comparison { grid-template-columns: minmax(0, 1fr); }
+  .history-work .table-scroll :is(td, th) { padding-inline: 8px; }
+}
+.history-work .history-cell-label { display: none; }
+
+@media (max-width: 1120px) {
+  .history-work .table-scroll table, .history-work .table-scroll tbody { display: block; }
+  .history-work .table-scroll thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .history-work .table-scroll tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 2px solid var(--line-2);
+  }
+  .history-work .table-scroll tbody :is(td, th) {
+    min-width: 0;
+    padding: 6px 9px;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .history-work .table-scroll .history-cell-label { display: block; color: var(--text-2); font-size: 14px; line-height: 1.2; }
+  .history-work .meas tbody tr > .history-time {
+    position: sticky;
+    inset: 0 auto auto;
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--line-2);
+    background: var(--raised);
+  }
+  .history-work .archive .archive-date { order: -1; grid-column: span 2; font-weight: 650; }
+  .history-work .archive .archive-select { order: -1; grid-column: span 2; display: flex; justify-content: flex-end; align-items: center; gap: 8px; box-shadow: none; }
+  .history-work .archive .archive-preview { grid-column: span 2; }
+  .history-work .archive .archive-actions { grid-column: 1 / -1; }
+  .history-work .archive .row-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .history-work .archive-profile { max-width: 100%; }
+}
+@media (max-width: 580px) {
+  .history-work .table-scroll tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .history-work .archive .archive-select { grid-column: span 1; flex-wrap: wrap; justify-content: flex-start; }
+}
+.history-work .history-selected-profile { margin-block: 16px 24px; }
+.history-work .history-selected-profile figcaption { display: flex; gap: 4px 16px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.history-work .history-selected-profile figcaption span { color: var(--text-2); }
+.history-work .history-plot { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; }
+.history-work .history-levels { display: flex; flex-direction: column; justify-content: space-between; font-size: 14px; color: var(--text-2); }
+.history-work .history-plot svg { display: block; width: 100%; height: clamp(160px, 14vw, 200px); }
+.history-work .history-plot path { vector-effect: non-scaling-stroke; fill: none; }
+.history-work .history-plot-base { stroke: var(--line-2); }
+.history-work .history-profile-line { stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.history-work .history-profile-context { stroke-width: 1.5; opacity: 0.55; }
+.history-work .history-profile-time { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--text-2); font-size: 14px; }

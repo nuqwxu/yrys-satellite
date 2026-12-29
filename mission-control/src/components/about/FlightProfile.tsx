@@ -1,51 +1,80 @@
+import { useState, type CSSProperties } from 'react';
 import type { AboutText } from '../../content/about';
-import { fmt, fmtDur, type Lang } from '../../i18n';
-import type { FlightFacts } from '../../lib/flightFacts';
-import { StatCount } from './StatCount';
+import { VISUALS } from '../../content/visuals';
+import { fmt, fmtDur, fmtTime, type Lang } from '../../i18n';
+import { altitudeOnProfile, type FlightFacts } from '../../lib/flightFacts';
+import './story.css';
 
-/**
- * Весь полёт одной линией: высота от времени из прогона симуляции. Главные цифры стоят там, где они случаются:
- * скорость — на подъёме, высота — на вершине, время — в точке посадки.
- */
-export function FlightProfile({ c, facts, parts, lang, u }: {
-  c: AboutText['stats']; facts: FlightFacts; parts: number; lang: Lang; u: { km: string; ms: string };
+/** Весь полёт одной кривой: высота от времени. Наведите или ведите ползунок — покажет высоту в любой момент. */
+export function FlightProfile({ c, facts, lang, u }: {
+  c: AboutText['stats']; facts: FlightFacts; lang: Lang; u: { km: string; ms: string };
 }) {
+  const copy = VISUALS[lang];
+  const [time, setTime] = useState<number | null>(null);
+  const [preview, setPreview] = useState<number | null>(null);
   const T = facts.flightTimeS;
-  const pts = facts.profile;
-  const X = (t: number) => (t / T) * 1000;
-  const Y = (km: number) => 400 - (km / facts.burstKm) * 400;
-  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)} ${Y(p.km).toFixed(1)}`).join('');
-  const peak = pts.reduce((m, p) => (p.km > m.km ? p : m), pts[0]);
+  const ceiling = facts.peak.km * 1.08;
+  const X = (t: number) => t / T * 1000;
+  const Y = (km: number) => 400 - km / ceiling * 400;
+  const line = facts.profile.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(2)} ${Y(p.km).toFixed(2)}`).join('');
+  const ticks = [0, 10, 20, 30, 40, 50].filter((level) => level < ceiling);
+  const selected = Math.min(T, time ?? facts.peak.t);
+  const inspected = preview ?? selected;
+  const height = altitudeOnProfile(facts.profile, inspected);
+  const describe = (t: number, km: number) => `${fmtTime(t)}, ${fmt(km, 2, lang)} ${u.km}`;
+  const say = describe(inspected, height);
   const at = (t: number, km: number) => ({ left: `${X(t) / 10}%`, top: `${Y(km) / 4}%` });
-  const levels = [10, 20, 30].filter((k) => k < facts.burstKm);
 
   return (
-    <section className="fp wrap" aria-label={c.note}>
-      <div className="fp-plot">
-        <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
-          {levels.map((k) => <path key={k} className="fp-level" d={`M0 ${Y(k)}H1000`} />)}
-          <path className="fp-area" d={`${line}L1000 400L0 400Z`} />
-          <path className="fp-line" d={line} pathLength={1} />
-          <path className="fp-base" d="M0 400H1000" />
-        </svg>
-        {levels.map((k) => <span key={k} className="fp-tick" style={{ top: `${Y(k) / 4}%` }}>{k} {u.km}</span>)}
-        <i className="fp-dot" style={at(peak.t, peak.km)} />
-        <i className="fp-dot fp-dot-end" style={at(T, pts[pts.length - 1].km)} />
+    <section className="yrys-profile wrap" aria-label={copy.altitude}>
+      <header className="yrys-profile-summary">
+        <div><p>{copy.sim}</p><h2><b>{fmt(facts.peak.km, 1, lang)}</b> {u.km}</h2><p>{copy.peak} {copy.amsl}</p></div>
         <dl>
-          <div className="fp-fact fp-peak" style={at(peak.t, peak.km)}>
-            <dd><StatCount value={facts.burstKm} format={(v) => fmt(v, 0, lang)} /><small>{u.km}</small></dd><dt>{c.alt}</dt>
-          </div>
-          <div className="fp-fact fp-rate" style={at(peak.t * 0.5, facts.burstKm * 0.5)}>
-            <dd>{fmt(facts.ascentRate, 1, lang)}<small>{u.ms}</small></dd><dt>{c.rate}</dt>
-          </div>
-          <div className="fp-fact fp-time">
-            <dd>{fmtDur(T, lang)}</dd><dt>{c.time}</dt>
-          </div>
-          <div className="fp-fact fp-parts">
-            <dd>{parts}</dd><dt>{c.parts}</dt>
-          </div>
+          <div><dt>{c.rate}</dt><dd>{fmt(facts.ascentRate, 1, lang)} <small>{u.ms}</small></dd></div>
+          <div><dt>{c.time}</dt><dd>{fmtDur(T, lang)}</dd></div>
         </dl>
-      </div>
+      </header>
+      <figure>
+        <div className="yrys-profile-plot" onPointerMove={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          setPreview(Math.round(T * Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width))));
+        }} onPointerLeave={() => setPreview(null)}
+          onPointerDown={(event) => {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            setTime(Math.round(T * Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width))));
+            setPreview(null);
+          }}>
+          <svg viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+            {ticks.map((level) => <path key={level} className="yrys-profile-rule" d={`M0 ${Y(level)}H1000`} />)}
+            <path className="yrys-profile-fill" d={`${line}L1000 400H0Z`} />
+            <path className="yrys-profile-line" d={line} />
+          </svg>
+          {ticks.map((level) => <span key={level} className="yrys-profile-tick" style={{ top: `${Y(level) / 4}%` }}>{level} {u.km}</span>)}
+          <i className="yrys-profile-burst-tick" style={{ left: `${X(facts.burstTimeS) / 10}%` }} aria-hidden="true" />
+          <span className="yrys-profile-peak" style={at(facts.peak.t, facts.peak.km)} aria-hidden="true">
+            <svg viewBox="0 0 20 20">
+              <path d="m10 1 8 4.5v9L10 19l-8-4.5v-9z" fill="#ffd02e" stroke="#0e1620" strokeWidth="1.2" />
+              <path d="m2 5.5 8-4.5 8 4.5-8 4.5z" fill="#ffe888" />
+              <path d="m10 10 8-4.5v9L10 19z" fill="#dbae25" />
+              <path d="M2 5.5 10 10l8-4.5M10 10v9" fill="none" stroke="#0e1620" strokeWidth="1.1" />
+            </svg>
+          </span>
+          {(time !== null || preview !== null) && <i className="yrys-profile-cursor" style={at(inspected, height)} aria-hidden="true" />}
+        </div>
+        <div className={`yrys-profile-axis ${facts.burstTimeS / T < .18 || facts.burstTimeS / T > .82 ? 'is-crowded' : ''}`}>
+          {[{ name: copy.launch, t: 0 }, { name: copy.burst, t: facts.burstTimeS }, { name: copy.landing, t: T }].map(({ name, t }) => (
+            <span key={name} style={{ '--axis-x': `${X(t) / 10}%` } as CSSProperties}>{name}<small>{fmtTime(t)}</small></span>
+          ))}
+        </div>
+        <figcaption className="yrys-profile-caption">
+          <label>{copy.time}
+            <input type="range" min="0" max={T} step="1" value={selected} aria-valuetext={describe(selected, altitudeOnProfile(facts.profile, selected))}
+              onChange={(event) => { setPreview(null); setTime(event.currentTarget.valueAsNumber); }} />
+          </label>
+          <output>{say}</output>
+        </figcaption>
+      </figure>
       <p className="fine">{c.note}</p>
     </section>
   );

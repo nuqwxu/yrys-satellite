@@ -1,0 +1,200 @@
+/*
+ * «О проекте» ниже обложки. Фон — то же небо и та же Земля (EarthLayer), заголовки — как «Старт из Казахстана» на обложке.
+ */
+.about { background: var(--space); }
+.about-title, .yrys-ascent-copy h3 { font: 800 clamp(56px, 7.6vw, 116px)/.86 var(--cond); text-wrap: balance; }
+.about .statement { max-width: 25em; font-size: clamp(26px, 2.7vw, 40px); line-height: 1.24; font-weight: 500; letter-spacing: -.008em; text-wrap: pretty; }
+.about-note { color: var(--text-2); }
+
+/* ——— весь полёт одной линией ——— */
+.yrys-profile { position: relative; z-index: 1; padding-block: clamp(72px, 11vw, 150px) 24px; }
+.yrys-profile .yrys-profile-summary { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 22px 48px; margin-bottom: 34px; }
+.yrys-profile .yrys-profile-summary h2 { font: 600 clamp(22px, 3vw, 36px)/1 var(--sans); }
+.yrys-profile .yrys-profile-summary h2 b { font: 800 clamp(104px, 15vw, 220px)/.86 var(--cond); }
+.yrys-profile .yrys-profile-summary p { color: var(--text-2); }
+.yrys-profile .yrys-profile-summary dl { display: flex; flex-wrap: wrap; gap: 20px 42px; }
+.yrys-profile .yrys-profile-summary dt { color: var(--text-2); }
+.yrys-profile .yrys-profile-summary dd { font: 750 clamp(36px, 6vw, 66px)/1 var(--cond); }
+.yrys-profile .yrys-profile-summary dd small { font: 600 16px var(--sans); }
+.yrys-profile .yrys-profile-plot { position: relative; margin-left: 53px; cursor: crosshair; touch-action: pan-y; }
+.yrys-profile .yrys-profile-plot > svg { display: block; width: 100%; height: clamp(176px, 27vw, 390px); overflow: visible; }
+.yrys-profile .yrys-profile-rule { stroke: var(--line); vector-effect: non-scaling-stroke; }
+.yrys-profile .yrys-profile-fill { fill: var(--blue); opacity: .13; }
+.yrys-profile .yrys-profile-line { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.yrys-profile .yrys-profile-tick { position: absolute; right: calc(100% + 8px); translate: 0 -50%; white-space: nowrap; font-size: 14px; color: var(--text-2); }
+.yrys-profile .yrys-profile-peak, .yrys-profile .yrys-profile-cursor { position: absolute; translate: -50% -50%; pointer-events: none; }
+.yrys-profile .yrys-profile-peak { width: 22px; height: 22px; }
+.yrys-profile .yrys-profile-peak svg { display: block; width: 100%; height: 100%; }
+.yrys-profile .yrys-profile-cursor { width: 11px; height: 11px; border: 2px solid var(--space); border-radius: 50%; background: #fff; }
+.yrys-profile .yrys-profile-burst-tick { position: absolute; bottom: 0; width: 1px; height: 11px; background: var(--text-2); }
+.yrys-profile .yrys-profile-axis { position: relative; height: 48px; margin: 8px 0 0 53px; color: var(--text-2); font-size: 14px; }
+.yrys-profile .yrys-profile-axis.is-crowded { height: 69px; }
+.yrys-profile .yrys-profile-axis span { position: absolute; left: var(--axis-x); translate: -50% 0; text-align: center; }
+.yrys-profile .yrys-profile-axis span:first-child { translate: none; text-align: left; }
+.yrys-profile .yrys-profile-axis span:nth-child(2) { left: clamp(32px, var(--axis-x), calc(100% - 32px)); }
+.yrys-profile .yrys-profile-axis.is-crowded span:nth-child(2) { top: 30px; }
+.yrys-profile .yrys-profile-axis span:last-child { translate: -100% 0; text-align: right; }
+.yrys-profile .yrys-profile-axis small { display: block; font-variant-numeric: tabular-nums; font-size: inherit; }
+.yrys-profile .yrys-profile-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; padding: 10px 0; }
+.yrys-profile .yrys-profile-caption label { display: flex; flex: 1 1 220px; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.yrys-profile .yrys-profile-caption input { flex: 1; min-width: 80px; min-height: 40px; accent-color: var(--blue); }
+.yrys-profile .yrys-profile-caption output { font: 700 26px/1 var(--cond); font-variant-numeric: tabular-nums; }
+.yrys-profile .fine { margin-top: 8px; color: var(--text-2); }
+
+/* ——— цель: горизонт заходит под график, текст стоит на поверхности Земли ——— */
+.about-goal { position: relative; isolation: isolate; display: grid; gap: 28px; align-content: start; min-height: 100svh; padding-top: clamp(250px, 34svh, 380px); padding-bottom: 180px; }
+.about-goal-earth { inset: -40px 0 0; z-index: -1; -webkit-mask-image: linear-gradient(transparent, #000 130px); mask-image: linear-gradient(transparent, #000 130px); }
+.about-goal-earth::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 210px, rgba(4, 7, 12, .58) 46%, rgba(4, 7, 12, .66) 70%, var(--space)); }
+.about .statement mark { font-weight: 700; }
+
+/* ——— подъём ——— */
+.yrys-ascent { height: 400svh; background: var(--space); }
+.yrys-ascent .yrys-ascent-stage {
+  isolation: isolate; position: sticky; top: var(--nav-h);
+  height: calc(100svh - var(--nav-h)); overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-middle) 46%, var(--sky-bottom) 80%);
+}
+/* края кадра уходят в чёрное небо: соседние блоки продолжают сцену без шва */
+.yrys-ascent .yrys-ascent-stage::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, var(--space), transparent 24%, transparent 70%, rgba(4, 7, 12, .72) 92%, var(--space)); pointer-events: none; }
+.yrys-ascent .earth-layer { z-index: 0; }
+.yrys-ascent .yrys-ascent-balloon { z-index: 2; }
+.yrys-ascent .yrys-ascent-balloon .yrys-balloon-frame, .yrys-ascent .yrys-ascent-dimension-frame { position: absolute; inset: 5% 0 4% 34%; }
+.yrys-ascent .yrys-ascent-dimension-frame { z-index: 2; container-type: size; pointer-events: none; }
+.yrys-ascent .yrys-ascent-dimension {
+  position: absolute; top: var(--ascent-diameter-y); left: 50%; translate: -50% calc(-100% - 6px);
+  width: var(--ascent-diameter-width); padding-bottom: 3px; border-bottom: 1px solid currentColor;
+  text-align: center; white-space: nowrap; font-size: clamp(14px, 1.25vw, 18px); font-weight: 650;
+}
+.yrys-ascent .yrys-ascent-dimension::before, .yrys-ascent .yrys-ascent-dimension::after { content: ''; position: absolute; bottom: -4px; height: 7px; border-left: 1px solid currentColor; }
+.yrys-ascent .yrys-ascent-dimension::before { left: 0; }
+.yrys-ascent .yrys-ascent-dimension::after { right: 0; }
+.yrys-ascent .yrys-ascent-copy { position: absolute; z-index: 3; top: 40px; left: var(--page-x); width: min(46%, 640px); display: grid; gap: 16px; }
+.yrys-ascent .yrys-ascent-copy p { max-width: 24em; font-size: 20px; line-height: 1.4; }
+.yrys-ascent .yrys-ascent-reading { position: absolute; z-index: 3; left: var(--page-x); bottom: 40px; }
+.yrys-ascent .yrys-ascent-reading b { display: block; font: 800 clamp(104px, 15vw, 220px)/.8 var(--cond); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yrys-ascent .yrys-ascent-reading span { display: block; margin-top: 14px; font-size: 18px; }
+.yrys-ascent .yrys-ascent-transcript { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.yrys-ascent .yrys-ascent-still { display: none; }
+
+@media (max-width: 900px) {
+  .yrys-ascent .yrys-ascent-balloon .yrys-balloon-frame, .yrys-ascent .yrys-ascent-dimension-frame { inset: 25% 0 7%; }
+  .yrys-ascent .yrys-ascent-copy { top: 24px; right: var(--page-x); width: auto; gap: 10px; }
+  .yrys-ascent .yrys-ascent-copy p { font-size: 18px; }
+  .yrys-ascent .yrys-ascent-reading { bottom: 24px; }
+  .yrys-ascent .yrys-ascent-reading b { font-size: clamp(84px, 22vw, 150px); }
+  .yrys-ascent .yrys-ascent-reading span { margin-top: 10px; font-size: 16px; }
+  .about-goal { padding-bottom: 120px; }
+}
+@media (max-width: 350px) {
+  /* число стоит под кубом, а не поверх него */
+  .yrys-ascent .yrys-ascent-balloon .yrys-balloon-frame, .yrys-ascent .yrys-ascent-dimension-frame { inset: 27% 0 136px; }
+}
+@media (max-width: 420px) {
+  .yrys-profile .yrys-profile-axis { height: 72px; }
+  .yrys-profile .yrys-profile-axis span:nth-child(2) { top: 29px; translate: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yrys-ascent { height: auto; }
+  .yrys-ascent .yrys-ascent-transcript { position: static; width: auto; height: auto; overflow: visible; clip-path: none; padding-block: 40px; }
+  .yrys-ascent .yrys-ascent-transcript article { display: grid; grid-template-columns: minmax(80px, .55fr) minmax(0, 1fr); align-items: center; gap: 14px; min-height: 170px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .yrys-ascent .yrys-ascent-still { position: relative; display: block; height: 170px; }
+  .yrys-ascent .yrys-ascent-transcript header { margin-bottom: 24px; }
+  .yrys-ascent .yrys-ascent-transcript header h2 { font: 800 clamp(56px, 7.6vw, 116px)/.86 var(--cond); }
+}
+
+/* ——— последний блок: на пульт ——— */
+.about-try { display: grid; gap: 28px; justify-items: start; padding-top: 120px; padding-bottom: 60px; }
+
+/* ——— что внутри ——— */
+.yrys-exploded { background: var(--space); }
+.yrys-exploded .yrys-exploded-track { height: 230svh; }
+.yrys-exploded .yrys-exploded-stage {
+  --shown: 0;
+  position: sticky; top: var(--nav-h); height: calc(100svh - var(--nav-h)); min-height: 560px;
+  isolation: isolate; overflow: clip;
+}
+.yrys-exploded .yrys-exploded-title { position: absolute; z-index: 1; top: 40px; left: var(--page-x); width: min(42%, 560px); display: grid; gap: 16px; pointer-events: none; }
+.yrys-exploded .yrys-exploded-title h2 { font: 800 clamp(56px, 7.6vw, 116px)/.86 var(--cond); }
+.yrys-exploded .yrys-exploded-title p { max-width: 22em; font-size: 20px; line-height: 1.4; text-wrap: balance; }
+.yrys-exploded .yrys-exploded-art, .yrys-exploded .yrys-exploded-art > * { position: absolute; inset: 0; }
+.yrys-exploded .yrys-exploded-canvas { visibility: hidden; }
+.yrys-exploded .has-model .yrys-exploded-canvas { visibility: visible; }
+.yrys-exploded .has-model .yrys-exploded-drawing { visibility: hidden; }
+.yrys-exploded .yrys-exploded-art svg, .yrys-exploded .yrys-exploded-canvas canvas { display: block; width: 100%; height: 100%; }
+.yrys-exploded .ex-plate { fill: var(--raised); stroke: var(--text-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.yrys-exploded .ex-body, .yrys-exploded .ex-case { fill: #23344a; stroke: var(--text-2); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.yrys-exploded .ex-case { fill: var(--go); stroke: var(--ink); }
+.yrys-exploded .ex-trace { fill: none; stroke: var(--text-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.yrys-exploded .ex-decal { fill: var(--ink); font: 800 37px/.9 var(--cond); }
+
+/* детали: место на рисунке, линия и подпись — одна кнопка из трёх частей */
+.yrys-exploded .yrys-exploded-lines, .yrys-exploded .yrys-exploded-spots { pointer-events: none; opacity: var(--shown); transition: opacity .25s var(--ease); }
+.yrys-exploded .yrys-exploded-lines path { fill: none; stroke: var(--line-2); }
+.yrys-exploded .yrys-exploded-spots i { font-style: normal; position: absolute; width: 48px; height: 48px; margin: -24px; cursor: pointer; }
+.yrys-exploded .is-open .yrys-exploded-spots i { pointer-events: auto; }
+.yrys-exploded .yrys-exploded-spots b { display: none; }
+.yrys-exploded .yrys-exploded-list { margin: 0; padding: 0; list-style: none; opacity: var(--shown); transition: opacity .25s var(--ease), visibility 0s; }
+.yrys-exploded .yrys-exploded-list button { border: 0; padding: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.yrys-exploded .yrys-exploded-list b { display: block; font: 800 30px/1 var(--cond); white-space: nowrap; }
+.yrys-exploded .yrys-exploded-list button:hover b { color: var(--planet); }
+.yrys-exploded .yrys-exploded-stage:not(.is-open) .yrys-exploded-list { visibility: hidden; }
+.yrys-exploded [data-focused] .yrys-exploded-list { visibility: hidden; opacity: 0; }
+.yrys-exploded [data-focused] .yrys-exploded-lines { opacity: 0; }
+.yrys-exploded [data-focused] .yrys-exploded-spots { visibility: hidden; opacity: 0; }
+
+.yrys-exploded .yrys-exploded-card { position: absolute; z-index: 2; left: var(--page-x); bottom: 40px; width: min(38%, 480px); display: grid; gap: 12px; justify-items: start; }
+.yrys-exploded .yrys-exploded-card h3 { font: 800 clamp(64px, 8vw, 124px)/.88 var(--cond); }
+.yrys-exploded .yrys-exploded-card p { font-size: 22px; line-height: 1.35; }
+.yrys-exploded .yrys-exploded-card .ex-spec { font-size: 18px; color: var(--text-2); }
+.yrys-exploded .yrys-exploded-card .btn { margin-top: 12px; }
+.yrys-exploded .yrys-exploded-card > * { animation: ex-card .45s var(--ease) both; }
+@keyframes ex-card { from { opacity: 0; } }
+.yrys-exploded .yrys-exploded-note { padding: 0 var(--page-x) 40px; color: var(--text-2); font-size: 15px; }
+
+@media (min-width: 1200px) {
+  .yrys-exploded .has-model .yrys-exploded-list li { position: absolute; z-index: 1; top: 0; left: 0; width: 210px; translate: calc(var(--x, 0px) - 12px) calc(var(--y, 0px) + 6px); }
+  .yrys-exploded .has-model .yrys-exploded-list li.is-above { translate: calc(var(--x, 0px) - 12px) calc(var(--y, 0px) - 6px - 100%); }
+  .yrys-exploded .has-model .yrys-exploded-list button { padding: 6px 12px; }
+  .yrys-exploded .has-model .yrys-exploded-list span { display: block; margin-top: 4px; font-size: 15px; line-height: 1.3; color: var(--text-2); }
+  .yrys-exploded .has-model .yrys-exploded-list i { display: none; }
+  .yrys-exploded .yrys-exploded-stage:not(.has-model) .yrys-exploded-list { position: absolute; z-index: 1; right: var(--page-x); top: 50%; translate: 0 -50%; }
+}
+@media (min-width: 1200px) and (max-height: 800px) {
+  .yrys-exploded .has-model .yrys-exploded-list span { display: none; }
+}
+/* телефон и рисунок без 3D: номера на деталях, названия списком */
+.yrys-exploded .yrys-exploded-stage:not(.has-model) .yrys-exploded-art .yrys-exploded-lines, .yrys-exploded .yrys-exploded-stage:not(.has-model) .yrys-exploded-list span { display: none; }
+.yrys-exploded .yrys-exploded-stage:not(.has-model) .yrys-exploded-list button { display: grid; grid-template-columns: 24px auto; align-items: baseline; min-height: 44px; }
+.yrys-exploded .yrys-exploded-stage:not(.has-model) .yrys-exploded-spots b { display: grid; }
+.yrys-exploded .yrys-exploded-spots b { position: absolute; inset: 12px; place-items: center; border-radius: 50%; background: #fff; color: var(--ink); font: 700 15px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.yrys-exploded .yrys-exploded-list i { font-style: normal; color: var(--text-2); font-size: 16px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1199px) {
+  .yrys-exploded .yrys-exploded-stage { display: grid; grid-template-rows: auto minmax(0, 1fr) 200px; gap: 8px; padding: 24px 0 20px; }
+  .yrys-exploded .yrys-exploded-title { position: static; width: auto; gap: 10px; margin-inline: var(--page-x); }
+  .yrys-exploded .yrys-exploded-title p { font-size: 18px; }
+  .yrys-exploded .yrys-exploded-art { position: relative; inset: auto; }
+  .yrys-exploded .yrys-exploded-art .yrys-exploded-lines, .yrys-exploded .yrys-exploded-list span { display: none; }
+  .yrys-exploded .yrys-exploded-spots b { display: grid; }
+  .yrys-exploded .yrys-exploded-list, .yrys-exploded .yrys-exploded-card { grid-area: 3 / 1; margin-inline: var(--page-x); }
+  .yrys-exploded .yrys-exploded-list { display: grid; grid-template: repeat(4, 1fr) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 20px; }
+  .yrys-exploded .yrys-exploded-list button { display: grid; grid-template-columns: 24px auto; align-items: baseline; width: 100%; min-height: 44px; }
+  .yrys-exploded .yrys-exploded-list b { font-size: 26px; }
+  .yrys-exploded .yrys-exploded-card { position: static; width: auto; gap: 6px; align-content: start; }
+  .yrys-exploded .yrys-exploded-card h3 { font-size: 52px; }
+  .yrys-exploded .yrys-exploded-card p { font-size: 18px; }
+  .yrys-exploded .yrys-exploded-card .ex-spec { font-size: 16px; }
+  .yrys-exploded .yrys-exploded-card .btn { margin-top: 6px; }
+}
+@media (max-width: 350px) {
+  .yrys-exploded .yrys-exploded-list { column-gap: 10px; }
+  .yrys-exploded .yrys-exploded-list button { grid-template-columns: 18px auto; }
+  .yrys-exploded .yrys-exploded-list b { font-size: 23px; }
+}
+@media (min-width: 640px) and (max-width: 1199px) {
+  .yrys-exploded .yrys-exploded-list { grid-template: repeat(2, 1fr) / repeat(4, minmax(0, 1fr)); align-self: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yrys-exploded .yrys-exploded-track { height: auto; }
+  .yrys-exploded .yrys-exploded-stage { position: relative; top: auto; }
+}

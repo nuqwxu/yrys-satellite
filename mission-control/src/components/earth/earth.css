@@ -1,0 +1,103 @@
+/*
+ * Обложка «О проекте»: Земля, буквы, аэростат и приближение к Казахстану (EarthHero.tsx).
+ * --k — доля прокрутки сцены 0…1, --bx — середина буквы V, --letter — её ширина. Все три ставит компонент.
+ */
+.eh { --vh: 1vh; position: relative; height: calc(270 * var(--vh)); background: var(--space); }
+@supports (height: 1svh) { .eh { --vh: 1svh; } } /* старый Safari не знает svh */
+.eh.is-still { height: auto; }
+.eh-stage {
+  position: sticky; top: 0; isolation: isolate; overflow: hidden; height: max(calc(100 * var(--vh)), 600px); max-height: 1200px;
+  background: linear-gradient(180deg, #04070c 0%, #0a1526 46%, #1a3f70 80%);
+}
+.eh-canvas, .eh-map, .eh-fallback { position: absolute; inset: 0; }
+.eh-canvas { z-index: 2; display: block; opacity: 0; transition: opacity 0.7s; }
+.has-earth .eh-canvas { opacity: 1; }
+/* пока снимок грузится или если WebGL нет: край Земли градиентом на том же месте */
+.eh-fallback { z-index: 1; inset: 76.5% -12% auto; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 42% 6%, #6d93bd, #27496f 26%, #0c1c33 60%); box-shadow: 0 0 60px rgba(84, 148, 255, 0.35); opacity: calc(1 - var(--k) * 5); transition: opacity 0.7s; }
+.has-earth .eh-fallback { opacity: 0; }
+.eh-map { z-index: 3; width: 100%; height: 100%; opacity: clamp(0, (var(--k) - 0.45) * 4, 1); }
+.eh-shade { fill: rgba(5, 9, 15, 0.62); }
+.eh-border { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, (var(--k) - 0.45) * 2.6, 1)); }
+
+.eh-word {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(23.5% - 0.085em) /* чуть ниже верхнего края Земли */; display: flex; justify-content: center;
+  font-size: min(37.6vw, calc(76 * var(--vh)), 940px); font-weight: 800; line-height: 0.7; letter-spacing: -0.01em; white-space: nowrap;
+  transform: translateY(calc(var(--k) * calc(-150 * var(--vh))));
+}
+.eh-word span { animation: eh-rise 1.4s var(--ease) both; }
+.eh-gap { width: 0.13em; }
+/* у J хвост ниже строки, и Земля его закрывала: получалось «DÉIÀ». Ставим букву на общую линию */
+.eh-j { transform-origin: 50% 3%; scale: 1 0.81; }
+@keyframes eh-rise { from { transform: translateY(46%); } }
+
+/* аэростат в развилке буквы V; при прокрутке поднимается быстрее букв */
+.eh-balloon {
+  position: absolute; z-index: 4; left: var(--bx, 62%); bottom: calc(18% + var(--letter, 16vw) * 0.57); width: calc(var(--letter, 16vw) * 1.1); height: calc(var(--letter, 16vw) * 1.67); translate: -50% 0; pointer-events: none;
+  transform: translateY(calc(var(--k) * calc(-260 * var(--vh)))); animation: eh-lift 1.8s 0.15s var(--ease) both;
+}
+@keyframes eh-lift { from { opacity: 0; translate: -50% 14%; } }
+
+.eh-say {
+  position: relative; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 24px 48px;
+  padding: calc(var(--nav-h) + min(5vh, 48px)) var(--page-x) 0; opacity: calc(1 - var(--k) * 5); transform: translateY(calc(var(--k) * calc(-60 * var(--vh))));
+}
+.is-away .eh-say { visibility: hidden; }
+.eh-text { max-width: 31em; font-size: clamp(20px, 1.75vw, 26px); font-weight: 500; line-height: 1.32; text-wrap: pretty; }
+.eh-say .btn:not(.primary) { border-color: rgba(255, 255, 255, 0.55); }
+
+.eh-pin { position: absolute; z-index: 5; left: 0; top: 0; opacity: clamp(0, (var(--k) - 0.7) * 6, 1); }
+.eh-pin i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border: 3px solid var(--ink); border-radius: 50%; background: var(--go); }
+.eh-pin span { position: absolute; left: 20px; top: -21px; font: 750 40px/1 var(--cond); white-space: nowrap; text-shadow: 0 0 14px rgba(5, 9, 15, 0.9), 0 0 4px rgba(5, 9, 15, 0.8); }
+.eh-land { position: absolute; z-index: 5; inset: calc(var(--nav-h) + 40px) var(--page-x) auto; display: grid; gap: 14px; opacity: clamp(0, (var(--k) - 0.72) * 6, 1); }
+.eh-stage:not(.is-land) .eh-land { visibility: hidden; }
+.eh-land h2 { font-size: clamp(56px, 7.6vw, 116px); font-weight: 800; line-height: 0.86; }
+.eh-land p { max-width: 30em; font-size: 20px; line-height: 1.4; }
+.eh-land .eh-credit { position: absolute; left: 0; top: calc(calc(100 * var(--vh)) - var(--nav-h) - 88px); max-width: none; font-size: 14px; color: #c6d0da; }
+
+/* старт перенесли за границу: контур Казахстана не показываем */
+.is-abroad .eh-map { display: none; }
+.eh-stage:not(.has-earth) .eh-credit { visibility: hidden; } /* снимка нет — и подписывать нечего */
+/* «уменьшение движения»: место старта стоит обычным блоком под плакатом */
+.eh.is-still .eh-pin { display: none; }
+.eh.is-still > .eh-land { position: static; opacity: 1; padding: 56px var(--page-x) 64px; }
+.eh.is-still > .eh-land .eh-credit { position: static; }
+
+@media (max-width: 760px) {
+  .eh-say { grid-template-columns: 1fr; gap: 20px; padding-top: calc(var(--nav-h) + 20px); }
+  .eh-text { font-size: 20px; }
+  /* имя команды в две строки: DÉJÀ слева, VU справа под ней */
+  .eh-word { left: var(--page-x); right: var(--page-x); bottom: calc(30% - 0.16em); flex-wrap: wrap; justify-content: flex-start; row-gap: 0.07em; font-size: min(41vw, calc(19.5 * var(--vh))); }
+  .eh-gap { width: 100%; height: 0; }
+  .eh-nest { margin-left: auto; }
+  .eh-j { scale: none; }
+  .eh-stage { min-height: 700px; } /* на низком экране внизу уйдёт край Земли, зато буквы не лягут на кнопки */
+  .eh-balloon { bottom: 30%; height: calc(21 * var(--vh)); }
+  .eh-fallback { inset: 70% -30% auto; }
+  .eh-land p { font-size: 18px; }
+  .eh-pin span { font-size: 30px; }
+  .eh-land .eh-credit { top: calc(calc(100 * var(--vh)) - var(--nav-h) - 160px); font-size: 14px; }
+}
+/* планшет стоя: имя команды тоже в две строки, иначе посередине пусто */
+@media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+  .eh-word { left: var(--page-x); right: var(--page-x); bottom: calc(23.5% - 0.12em); flex-wrap: wrap; justify-content: flex-start; row-gap: 0.07em; font-size: min(56vw, calc(32 * var(--vh))); }
+  .eh-gap { width: 100%; height: 0; }
+  .eh-nest { margin-left: auto; }
+  .eh-j { scale: none; }
+}
+@media (max-width: 340px) {
+  .eh-word { font-size: 36vw; }
+  .eh-text { font-size: 18px; }
+  .eh-balloon { height: calc(20 * var(--vh)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eh-word span, .eh-balloon { animation: none; }
+}
+
+/* ——— та же Земля фоном других блоков (EarthLayer.tsx) ——— */
+.earth-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.earth-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
+.earth-layer.has-earth canvas { opacity: 1; }
+.earth-plain { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle at 50% 0, #3d6590, #1b3452 14%, #0c1c33 40%); box-shadow: 0 0 60px rgba(84, 148, 255, .35); }
+.earth-layer.has-earth .earth-plain { visibility: hidden; }
+/* внизу кадра Казахстан уходит в чёрное небо следующего блока */
+.eh-stage::after { content: ''; position: absolute; z-index: 4; inset: auto 0 0; height: 34%; background: linear-gradient(transparent, var(--space)); opacity: clamp(0, (var(--k) - .55) * 3, 1); pointer-events: none; }

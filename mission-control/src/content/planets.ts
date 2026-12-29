@@ -2,7 +2,7 @@
  * ПЛАНЕТЫ ПОД СТРАНИЦАМИ — у каждой вкладки своя, и у каждой есть причина стоять именно там.
  * Причина показывается одной строкой в подвале. Факты проверяемые; если меняете текст — сохраните точность.
  *
- * kind — номер планеты в шейдере (src/components/planetShader.ts), не меняйте.
+ * kind — номер планеты в шейдере (src/components/planetShader.ts), не меняйте. Землю рисует отдельный код по снимку NASA: src/components/earth/earthGl.ts.
  * axis — куда смотрит ось вращения (в координатах экрана: x вправо, y вверх, z на зрителя): задаёт, какие широты видны у края.
  * ballAxis — ось для шара целиком, если у края-горизонта нужна другая (Земля на первом экране показана дугой).
  * spin — начальный поворот вокруг оси, рад: двигает материки, полосы и пятна вдоль края.
@@ -51,8 +51,8 @@ export const PLANETS: Record<PlanetId, PlanetInfo> = {
   },
   mars: {
     kind: 2, axis: [0.42, 0.88, 0.22], spin: 1.3, rate: 1,
-    fallback: { core: '#3a1a0e', edge: '#9a4a26' },
-    theme: { top: '#bd5a2b', mid: '#6a2812', accent: '#ffbd9c' },
+    fallback: { core: '#2c1814', edge: '#83584a' },
+    theme: { top: '#8a5346', mid: '#482a23', accent: '#ecccc0' },
     ru: { name: 'Марс', why: 'Марсоход Opportunity рассчитывали на 90 марсианских суток, а он работал почти 15 лет — пока пылевая буря не закрыла Солнце и не оставила его без питания. Вот почему мы следим за каждым миллиампером.',
       facts: { type: 'каменистая планета', diameter: '6\u00a0792\u00a0км', day: '24\u00a0ч 40\u00a0мин', year: '687\u00a0дней', distance: '1,52\u00a0а.\u00a0е. — 228\u00a0млн\u00a0км' } },
     en: { name: 'Mars', why: 'The Opportunity rover was built for 90 Martian days and worked for almost 15 years — until a dust storm blotted out the Sun and cut its power. That is why we watch every milliamp.',

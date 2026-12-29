@@ -1,7 +1,9 @@
+import { workPages } from '../content/workPages';
 import { fmt, useT } from '../i18n';
 import { isaPressure, isaTemperature, airAt } from '../sim/atmosphere';
 import { fsplDb, loraAirtimeS, radioHorizonKm } from '../sim/radio';
-import { HARDWARE_DOC, MODELS } from './modelsDoc';
+import { HARDWARE_DOC, MODELS, OTHER_ERRORS, PERCENT_ERRORS } from './modelsDoc';
+import './pages/models.css';
 
 /** Эталонные значения: ISO 2533 (атмосфера), формула Фрииса, калькулятор Semtech. */
 function selfChecks(lang: 'ru' | 'en') {
@@ -20,50 +22,39 @@ function selfChecks(lang: 'ru' | 'en') {
 
 export function ModelsPage() {
   const { t, lang } = useT();
+  const copy = workPages[lang];
+  const maxError = Math.max(...PERCENT_ERRORS.map(({ limit }) => limit));
   return (
-    <div className="page models">
-      <section className="panel wide">
-        <h2>{t('mod.title')}</h2>
-        <p className="lead">{t('mod.intro')}</p>
-        <div className="honest">
-          <h3>{t('mod.honest')}</h3>
-          <ul>
-            <li className="best">{t('mod.honest.best')}</li>
-            <li className="worst">{t('mod.honest.worst')}</li>
-            <li>{t('mod.honest.also')}</li>
-          </ul>
-        </div>
-        <div className="model-list">
-          {MODELS[lang].map((m) => (
-            <article className="model" key={m.title}>
-              <h3>{m.title}{m.grade && <em className={m.grade}>{t(`mod.${m.grade}`)}</em>}</h3>
-              <p className="model-plain">{m.plain}</p>
-              <p className="model-error">{t('mod.error')}: {m.error}</p>
-              <details className="more">
-                <summary>{t('mod.show')}</summary>
-                <div className="formula">{m.formula.map((f) => <div key={f}>{f}</div>)}</div>
-                <p className="model-assume"><b>{t('mod.assume')}.</b> {m.assume}</p>
-              </details>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel">
-        <h2>{t('mod.hardware')}</h2>
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>{t('mod.hw.part')}</th><th>{t('mod.hw.role')}</th><th>{t('mod.hw.range')}</th><th>{t('mod.hw.acc')}</th></tr></thead>
-            <tbody>
-              {HARDWARE_DOC[lang].map((h) => (
-                <tr key={h.part}><td><b>{h.part}</b></td><td>{h.role}</td><td>{h.range}</td><td>{h.acc}</td></tr>
+    <div className="page models-work">
+      <section className="model-confidence" aria-labelledby="model-confidence-title">
+        <p className="model-source">{t('sim.badge')}</p>
+        <h2 id="model-confidence-title">{copy.confidence}</h2>
+        <div className="model-confidence-layout">
+          <figure className="model-percent">
+            <figcaption><b>{copy.trust}.</b> {copy.trustText}</figcaption>
+            <div className="model-scale" aria-hidden="true"><span>−{maxError} %</span><span>0</span><span>+{maxError} %</span></div>
+            <ul>
+              {PERCENT_ERRORS.map((error) => (
+                <li key={error.en}>
+                  <button type="button" aria-controls={`model-${error.model}`}
+                    onClick={() => document.getElementById(`model-${error.model}`)?.focus()}>
+                    <span>{error[lang]}</span>
+                    <span className="model-range" aria-hidden="true"><i style={{ width: `${error.limit / maxError * 100}%` }} /></span>
+                    <strong>±{error.limit} %</strong>
+                  </button>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </figure>
+          <div className="model-other">
+            <h3>{copy.otherErrors}</h3>
+            <dl>
+              {OTHER_ERRORS[lang].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+            <p><b>{copy.limits}.</b> {copy.limitsText}</p>
+          </div>
         </div>
-        <p className="muted">{t('mod.hw.note')}</p>
       </section>
-
       <section className="panel">
         <h2>{t('mod.check')}</h2>
         <p className="muted">{t('mod.checkNote')}</p>
@@ -83,6 +74,45 @@ export function ModelsPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="model-reference">
+        <h2>{t('mod.title')}</h2>
+        <div className="model-list">
+          {MODELS[lang].map((m) => (
+            <article className="model-entry" key={m.id}>
+              <header>
+                <h3 id={`model-${m.id}`} tabIndex={-1}>{m.title}{m.grade && <em className={m.grade}>{t(`mod.${m.grade}`)}</em>}</h3>
+                <p className="model-error"><b>{t('mod.error')}.</b> {m.error}</p>
+              </header>
+              <div>
+                <p className="model-plain">{m.plain}</p>
+                <details className="more">
+                  <summary>{t('mod.show')}</summary>
+                  <div className="formula">{m.formula.map((f) => <div key={f}>{f}</div>)}</div>
+                  <p className="model-assume"><b>{t('mod.assume')}.</b> {m.assume}</p>
+                </details>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>{t('mod.hardware')}</h2>
+        <div className="model-hardware">
+          {HARDWARE_DOC[lang].map((h) => (
+            <section key={h.part}>
+              <h3>{h.part}</h3>
+              <p>{h.role}</p>
+              <dl>
+                <div><dt>{t('mod.hw.range')}</dt><dd>{h.range}</dd></div>
+                <div><dt>{t('mod.hw.acc')}</dt><dd>{h.acc}</dd></div>
+              </dl>
+            </section>
+          ))}
+        </div>
+        <p className="muted">{t('mod.hw.note')}</p>
       </section>
     </div>
   );

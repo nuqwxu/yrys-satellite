@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { ABOUT } from '../content/about';
 import { PHOTOS, photoUrl } from '../content/photos';
@@ -9,6 +9,11 @@ import { Ascent } from './about/Ascent';
 import { BuildLog } from './about/BuildLog';
 import { Exploded } from './about/Exploded';
 import { FlightProfile } from './about/FlightProfile';
+import { Goal } from './about/Goal';
+import { Landing } from './about/Landing';
+import { EarthHero } from './earth/EarthHero';
+import { EarthLayer } from './earth/EarthLayer';
+import { horizonView } from './earth/views';
 
 /** Текст с выделениями: [[слова]] в двойных скобках становятся акцентными. */
 function rich(text: string): ReactNode {
@@ -16,28 +21,36 @@ function rich(text: string): ReactNode {
   return text.replace(/\/(?=\S)/g, '/⁠').split(/\[\[(.+?)\]\]/g).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : <Fragment key={i}>{part}</Fragment>));
 }
 
-/** Главная фраза первого экрана «О проекте»: высота разрыва подставляется из прогона симуляции. */
-export function AboutHeroText({ sim }: { sim: Sim }) {
+/** Обложка: фраза с высотой разрыва, место старта и снос ветром — всё из прогона симуляции с текущими настройками. */
+export function AboutHero({ sim, actions }: { sim: Sim; actions: ReactNode }) {
   const { lang } = useT();
   const facts = useMemo(() => flightFacts(sim.cfg), [sim.cfg]);
   const alt = facts ? fmt(facts.burstKm, 0, lang) : '—';
-  return <>{rich(ABOUT[lang].earth.phrase.replace('{alt}', alt))}</>;
+  const launch = useMemo(() => ({ lat: sim.cfg.launchLat, lon: sim.cfg.launchLon }), [sim.cfg.launchLat, sim.cfg.launchLon]);
+  return (
+    <EarthHero
+      text={rich(ABOUT[lang].earth.phrase.replace('{alt}', alt))} actions={actions} lang={lang} launch={launch}
+      driftKm={facts?.driftKm ?? null} altKm={facts?.burstKm ?? 30} diameterM={facts ? facts.diameterAt(facts.burstKm) : 8}
+    />
+  );
 }
 
+const goalHorizon = horizonView(150);
+
 /**
- * «О проекте» — история полёта сверху вниз, экран за экраном:
- * первый экран (общий PageHero, его рисует App.tsx; текст — AboutHeroText ниже) → крупные цифры миссии → зачем летим → подъём → что внутри (→ фото, журнал сборки, когда появятся) → возвращение.
+ * «О проекте» — один полёт сверху вниз, и всё время одно и то же небо с одной Землёй:
+ * обложка (её рисует App.tsx, компонент AboutHero) → весь полёт одной линией над горизонтом → цель с дугой полёта → подъём и разрыв → что внутри → посадка → пульт.
+ * Прокруткой двигаются только обложка, «Подъём» и «Что внутри», остальное неподвижно.
  * Все тексты лежат в src/content/about.ts, фото — в src/content/photos.ts, цифры приходят из прогона симуляции (src/lib/flightFacts.ts).
  */
 export function AboutPage({ sim }: { sim: Sim }) {
   const { t, lang } = useT();
   const c = ABOUT[lang];
   const facts = useMemo(() => flightFacts(sim.cfg), [sim.cfg]);
+  const launch = useMemo(() => ({ lat: sim.cfg.launchLat, lon: sim.cfg.launchLon }), [sim.cfg.launchLat, sim.cfg.launchLon]);
   const alt = facts ? fmt(facts.burstKm, 0, lang) : '—';
-  const inside = useRef<HTMLElement>(null);
   // кнопка не запускает полёт сама: она ведёт к плашке «Готовность к запуску» на вкладке «Полёт»
   const fill = (s: string) => s.replace(/\{(\w+)\}/g, (_, k: string) => (k === 'alt' ? alt : k === 'land' && facts ? fmt(facts.landingSpeed, 1, lang) : '—'));
-  const partCount = Object.keys(c.inside.parts).length;
   const hero = PHOTOS.hero.src ? PHOTOS.hero : null;
   const insidePhoto = PHOTOS.inside.src ? PHOTOS.inside : null;
   const gallery = PHOTOS.gallery.filter((p) => p.src).slice(0, 3);
@@ -51,32 +64,26 @@ export function AboutPage({ sim }: { sim: Sim }) {
         </figure>
       )}
 
-      {facts && <FlightProfile c={c.stats} facts={facts} parts={partCount} lang={lang} u={{ km: t('u.km'), ms: t('u.ms') }} />}
+      {facts && <FlightProfile c={c.stats} facts={facts} lang={lang} u={{ km: t('u.km'), ms: t('u.ms') }} />}
 
-      <section className="about-why wrap">
-        <h2 className="side-title">{c.why.eyebrow}</h2>
-        <div>
-          <p className="statement reveal">{rich(c.why.text)}</p>
+      {facts ? <Goal c={c.why} note={c.earth.note} facts={facts} launch={launch} /> : (
+        <section className="about-goal wrap">
+          <EarthLayer view={goalHorizon} className="about-goal-earth" />
+          <h2 className="about-title">{c.why.eyebrow}</h2>
+          <p className="statement">{rich(c.why.text)}</p>
           <p className="about-note">{c.earth.note}</p>
-        </div>
-      </section>
+        </section>
+      )}
 
       {facts && <Ascent c={c.ascent} facts={facts} lang={lang} km={t('u.km')} />}
 
-      <section ref={inside} className="about-inside wrap" id="inside">
-        <header className="sec-head">
-          <h2 className="sec-title reveal">{c.inside.title}</h2>
-          <p className="sec-lead reveal">{c.inside.lead}</p>
-        </header>
-        {insidePhoto && (
-          <figure className="photo wide reveal">
-            <img src={photoUrl(insidePhoto)} alt={insidePhoto[lang]} loading="lazy" decoding="async" />
-            <figcaption>{insidePhoto[lang]}</figcaption>
-          </figure>
-        )}
-        <div className="reveal"><Exploded c={c.inside} /></div>
-        <p className="muted fine">{c.inside.note}</p>
-      </section>
+      {insidePhoto && (
+        <figure className="photo wide wrap reveal">
+          <img src={photoUrl(insidePhoto)} alt={insidePhoto[lang]} loading="lazy" decoding="async" />
+          <figcaption>{insidePhoto[lang]}</figcaption>
+        </figure>
+      )}
+      <div id="inside"><Exploded c={c.inside} /></div>
 
       {gallery.length > 0 && (
         <section className="about-gallery wrap">
@@ -91,17 +98,17 @@ export function AboutPage({ sim }: { sim: Sim }) {
 
       <BuildLog c={c.log} lang={lang} />
 
-      <section className="about-landing wrap">
-        <h2 className="side-title">{c.landing.eyebrow}</h2>
-        <div>
-        <p className="statement reveal">{rich(fill(c.landing.text))}</p>
-        <div className="hero-cta reveal">
+      {facts && <Landing facts={facts} lang={lang} />}
+
+      <section className="about-try wrap">
+        <h2 className="about-title">{c.landing.eyebrow}</h2>
+        <p className="statement">{rich(fill(c.landing.text))}</p>
+        <div className="hero-cta">
           <a className="btn primary big" href="#flight">
             {c.landing.cta}
             <ArrowRight size={18} aria-hidden="true" />
           </a>
           <a className="btn big" href="#models">{c.landing.models}</a>
-        </div>
         </div>
       </section>
     </div>

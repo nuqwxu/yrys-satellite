@@ -42,6 +42,7 @@ export function useCountUp(target: number | null, tauMs = 110): number | null {
     raf.current = requestAnimationFrame(tick);
   }, [target, tauMs]);
 
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  // отметку о цикле сбрасываем вместе с кадром: иначе после повторного запуска эффектов (StrictMode) число застывает
+  useEffect(() => () => { cancelAnimationFrame(raf.current); raf.current = 0; }, []);
   return shown;
 }

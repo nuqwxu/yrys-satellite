@@ -39,8 +39,17 @@ export interface AboutText {
   why: {
     /** Заголовок секции. */
     eyebrow: string;
-    /** Манифест: один абзац, три цели вплетены в текст. */
+    /** Манифест одним абзацем. Его показываем, только если с текущими настройками аэростат не взлетит и дуги нет. */
     text: string;
+    /** {alt} — высота вершины. */
+    phrase: string;
+    /** Три вопроса у дуги и ответы модели на них: {ground}, {alt}, {cold} — воздух, {distance} — радио, {records} — карта памяти. */
+    questions: [string, string, string];
+    air: string;
+    radio: string;
+    memory: string;
+    start: string;
+    scale: string;
   };
   ascent: {
     title: string;
@@ -69,7 +78,7 @@ export interface AboutText {
   };
   landing: {
     eyebrow: string;
-    /** Последний блок страницы: спуск. {land} — скорость у земли, м/с. */
+    /** Последний блок страницы: приглашение на пульт. */
     text: string;
     /** Кнопка на вкладку «Полёт». */
     cta: string;
@@ -88,20 +97,27 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
   ru: {
     earth: {
       phrase: 'Мы, четверо школьников из Казахстана, собираем спутник: куб со стороной 10\u00a0см. Аэростат поднимет его на [[{alt}\u00a0км]].',
-      note: 'YRYS — школьный CubeSat на стратосферном аэростате. Наш проект для конкурса Satellite Launch.',
+      note: 'Мы — команда Déjà vu. YRYS — наш школьный CubeSat на стратосферном аэростате, проект для конкурса Satellite Launch.',
       cta: 'Открыть симулятор',
       more: 'Что внутри спутника',
     },
     stats: {
       alt: 'высота разрыва оболочки',
-      time: 'от старта до посадки',
-      rate: 'скорость подъёма',
+      time: 'От старта до посадки',
+      rate: 'Скорость подъёма',
       parts: 'модулей на борту',
       note: 'Это расчёт нашего симулятора с текущими настройками, а не запись настоящего полёта.',
     },
     why: {
       eyebrow: 'Цель миссии',
       text: 'Мы хотим узнать, [[как меняется воздух]] от земли до стратосферы, проверить, [[дойдёт ли радиосигнал]] за десятки километров, и [[сохранить каждое измерение]] — даже если связь пропадёт.',
+      phrase: 'Поднять наш спутник на {alt} и\u00a0ответить на\u00a0три вопроса',
+      questions: ['Как меняется воздух?', 'Дойдёт ли радиосигнал?', 'Сохранится ли каждое измерение?'],
+      air: 'У земли {ground}, на высоте {alt} уже {cold}',
+      radio: 'В верхней точке до станции {distance}',
+      memory: 'Записей на карте памяти за полёт: {records}',
+      start: 'Старт',
+      scale: 'Симуляция. Дуга увеличена, чтобы её было видно на фоне Земли.',
     },
     ascent: {
       title: 'Подъём',
@@ -114,11 +130,11 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
       tropopause: {
         title: 'Самое холодное место',
-        text: 'За бортом {temp} °C. Наш датчик по паспорту работает до −40 °C, поэтому такие показания мы помечаем как неточные. Аккумулятор не любит холод, но в корпусе теплее: там {inside} °C, и питания хватает.',
+        text: 'За бортом {temp} °C. Наш датчик по паспорту работает до −40 °C, поэтому такие показания мы помечаем как неточные. Аккумулятор не любит холод, но в корпусе теплее: там {inside} °C, и аккумулятор теряет меньше ёмкости.',
       },
       link: {
         title: 'Связь с землёй',
-        text: 'До наземной станции уже {dist} км. Данные идут по радио LoRa: медленно, зато далеко. Сигнал слабый, {rssi} дБм, но приёмник его ещё слышит. Если пакет потеряется, запись всё равно останется на карте памяти.',
+        text: 'До наземной станции уже {dist} км. Данные идут по радио LoRa: медленно, зато далеко. Модель даёт уровень сигнала {rssi} дБм. Если пакет потеряется, запись всё равно останется на карте памяти.',
       },
       burst: {
         title: 'Оболочка лопается',
@@ -127,7 +143,7 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
     },
     inside: {
       title: 'Что внутри',
-      lead: 'Восемь модулей в кубе со стороной 10 см: датчики, связь, память и питание.',
+      lead: 'Восемь модулей в кубе со стороной 10 см. Нажмите на деталь, чтобы рассмотреть её.',
       note: 'Рисунок условный: состав и расположение деталей ещё могут измениться.',
       parts: {
         bme280: { name: 'BME280', role: 'Меряет температуру, давление и влажность снаружи.' },
@@ -141,8 +157,8 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     landing: {
-      eyebrow: 'Возвращение',
-      text: 'Парашют тормозит спутник до [[{land}\u00a0м/с]], и мы едем его искать.',
+      eyebrow: 'Попробуйте сами',
+      text: 'Весь этот полёт можно пройти на пульте: запустить, поменять настройки и скачать данные.',
       cta: 'Открыть пульт полёта',
       models: 'Как мы считаем',
     },
@@ -152,20 +168,27 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
   en: {
     earth: {
       phrase: 'We are four school students from Kazakhstan building a satellite: a cube with 10\u00a0cm sides. A balloon will lift it to [[{alt}\u00a0km]].',
-      note: 'YRYS is a school CubeSat on a stratospheric balloon. Our project for the Satellite Launch competition.',
+      note: 'We are team Déjà vu. YRYS is our school CubeSat on a stratospheric balloon, a project for the Satellite Launch competition.',
       cta: 'Open the simulator',
       more: 'How the satellite works',
     },
     stats: {
-      alt: 'balloon burst altitude',
-      time: 'from launch to landing',
-      rate: 'ascent rate',
+      alt: 'Balloon burst altitude',
+      time: 'From launch to landing',
+      rate: 'Ascent rate',
       parts: 'modules on board',
       note: 'Computed by our simulator with the current settings. Not a recording of a real flight.',
     },
     why: {
       eyebrow: 'Mission goal',
       text: 'We want to learn [[how the air changes]] from the ground to the stratosphere, to check [[whether a radio signal gets through]] across tens of kilometres, and to [[keep every measurement]] — even if the link drops.',
+      phrase: 'Lift our satellite to {alt} and answer three questions',
+      questions: ['How does the air change?', 'Will the radio signal get through?', 'Will every measurement be saved?'],
+      air: '{ground} at the ground, {cold} at {alt}',
+      radio: '{distance} to the station from the highest point',
+      memory: 'Records on the memory card per flight: {records}',
+      start: 'Launch',
+      scale: 'Simulation. The arc is enlarged so it can be seen against the Earth.',
     },
     ascent: {
       title: 'Ascent',
@@ -178,11 +201,11 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
       tropopause: {
         title: 'The coldest place',
-        text: 'It is {temp} °C outside. Our sensor is rated down to −40 °C, so we flag these readings as less accurate. The battery dislikes cold, but it is warmer inside the box: {inside} °C, and there is enough power.',
+        text: 'It is {temp} °C outside. Our sensor is rated down to −40 °C, so we flag these readings as less accurate. The battery dislikes cold, but it is warmer inside the box: {inside} °C, so the battery loses less capacity.',
       },
       link: {
         title: 'Link to the ground',
-        text: 'The ground station is already {dist} km away. Data travels over LoRa radio: slow, but far. The signal is weak, {rssi} dBm, yet the receiver still hears it. If a packet is lost, the record still stays on the memory card.',
+        text: 'The ground station is already {dist} km away. Data travels over LoRa radio: slow, but far. The model gives a signal strength of {rssi} dBm. If a packet is lost, the record still stays on the memory card.',
       },
       burst: {
         title: 'The balloon bursts',
@@ -190,8 +213,8 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     inside: {
-      title: 'What is inside',
-      lead: 'Eight modules in a cube with 10 cm sides: sensors, radio, storage and power.',
+      title: 'Inside',
+      lead: 'Eight modules in a cube with 10 cm sides. Click a part to see it up close.',
       note: 'The drawing is schematic: the parts and their places may still change.',
       parts: {
         bme280: { name: 'BME280', role: 'Measures temperature, pressure and humidity outside.' },
@@ -205,8 +228,8 @@ export const ABOUT: Record<'ru' | 'en', AboutText> = {
       },
     },
     landing: {
-      eyebrow: 'Return',
-      text: 'The parachute slows the satellite to [[{land}\u00a0m/s]], and we drive out to find it.',
+      eyebrow: 'Try it yourself',
+      text: 'You can run this whole flight in flight control: launch it, change the settings and download the data.',
       cta: 'Open flight control',
       models: 'How we compute',
     },

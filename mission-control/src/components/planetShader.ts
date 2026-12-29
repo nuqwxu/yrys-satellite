@@ -126,7 +126,7 @@ void main() {
   // атмосфера: цвет, толщина (в радиусах) и яркость свечения над краем
   vec3 atmo = vec3(0.36, 0.62, 1.0); float thick = 0.010; float glowI = 1.0;
   if (uKind == 1) { atmo = vec3(1.0, 0.86, 0.6); thick = 0.016; glowI = 1.1; }
-  else if (uKind == 2) { atmo = vec3(1.0, 0.62, 0.48); thick = 0.005; glowI = 0.55; }
+  else if (uKind == 2) { atmo = vec3(0.92, 0.72, 0.64); thick = 0.005; glowI = 0.55; }
   else if (uKind == 3) { atmo = vec3(0.98, 0.86, 0.62); thick = 0.006; glowI = 0.45; }
   else if (uKind == 4) { atmo = vec3(0.42, 0.6, 1.0); thick = 0.008; glowI = 0.8; }
   else if (uKind == 5) { atmo = vec3(0.65, 0.92, 0.98); thick = 0.009; glowI = 0.75; }
@@ -259,8 +259,8 @@ void main() {
     // Марс: ржавые равнины, тёмные области, кратеры, пылевая дымка
     vec3 p = P * 2.4;
     float albedo = fbm6(p * 1.1 + 2.0);
-    vec3 base = mix(vec3(0.7, 0.36, 0.18), vec3(0.8, 0.5, 0.3), fbm4(p * 6.0) * 0.5 + 0.5);
-    alb = mix(base, vec3(0.32, 0.17, 0.1), smoothstep(0.0, 0.35, albedo));
+    vec3 base = mix(vec3(0.50, 0.29, 0.22), vec3(0.66, 0.47, 0.37), fbm4(p * 6.0) * 0.5 + 0.5);
+    alb = mix(base, vec3(0.24, 0.15, 0.13), smoothstep(0.0, 0.35, albedo));
     float cr = craterLayer(P * 26.0, 0.55) * lodM + 0.6 * craterLayer(P * 70.0 + 3.0, 0.5) * lodS;
     height = cr * 0.6 + fbm6(p * 4.0) * 0.6;
     bumpK = 1.6;

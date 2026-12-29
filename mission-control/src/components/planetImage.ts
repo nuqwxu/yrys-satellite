@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PLANETS, type PlanetId } from '../content/planets';
+import { createEarth } from './earth/earthGl';
 import { createPlanetGl, type PlanetGl } from './planetGl';
 
 /**
@@ -13,16 +14,47 @@ let queue: Promise<unknown> = Promise.resolve();
 /** Запас вокруг шара под свечение атмосферы и кольца Сатурна — в долях радиуса. */
 export const pad = (planet: PlanetId) => (PLANETS[planet].whole ? 1.4 : 0.3);
 
+/** Земля — та же, что на обложке: настоящая поверхность, под центром Казахстан. Контекст WebGL сразу освобождаем. */
+async function earthSnap(diameter: number): Promise<string | null> {
+  const cv = document.createElement('canvas');
+  const r = diameter / 2;
+  const m = r * pad('earth');
+  const size = diameter + 2 * m;
+  try {
+    const earth = await createEarth(cv, { small: true, keep: true });
+    if (!earth) return null;
+    earth.resize(size, size, Math.min(2, window.devicePixelRatio || 1));
+    earth.draw({ r, cx: size / 2, cy: m + r, lat: 34, lon: 64 });
+    const blob = await new Promise<Blob | null>((done) => cv.toBlob(done, 'image/png'));
+    return blob ? URL.createObjectURL(blob) : null;
+  } finally {
+    cv.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+}
+
+/** Удачный снимок помним, неудачный забываем: в следующий раз попробуем снова. */
+function remember(key: string, job: Promise<string | null>) {
+  cache.set(key, job);
+  void job.then((url) => { if (!url) cache.delete(key); });
+}
+
 function snap(planet: PlanetId, diameter: number): Promise<string | null> {
   const key = `${planet}:${diameter}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  if (planet === 'earth') {
+    const real = queue.then(() => earthSnap(diameter)).catch(() => null);
+    queue = real;
+    remember(key, real);
+    return real;
+  }
   const job = queue.then(
     () =>
       new Promise<string | null>((resolve) => {
         try {
           if (!shared) {
             const cv = document.createElement('canvas');
+            cv.addEventListener('webglcontextlost', () => { shared = null; }); // следующий снимок возьмёт новый холст
             shared = { cv, pgl: createPlanetGl(cv, { preserveDrawingBuffer: true }) };
           }
           const { cv, pgl } = shared;
@@ -56,7 +88,7 @@ function snap(planet: PlanetId, diameter: number): Promise<string | null> {
       }),
   );
   queue = job;
-  cache.set(key, job);
+  remember(key, job);
   return job;
 }
 

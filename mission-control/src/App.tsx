@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ArrowRight, Menu, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react';
-import { AboutHeroText, AboutPage } from './components/AboutPage';
+import { AboutHero, AboutPage } from './components/AboutPage';
 import { ABOUT } from './content/about';
 import { ChooseSection } from './components/ChooseSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -151,7 +151,8 @@ export function App() {
   const startAndShow = () => {
     if (launchState === 'done') sim.reset();
     sim.start(); // если гелия мало, полёт не начнётся — у пульта видно предупреждение
-    window.setTimeout(() => scrollToSel('.ctl'), 60);
+    // показываем пульт, если он ещё ниже края окна: на «Полёте» это 3D-сцена и высота
+    window.setTimeout(() => { if (window.scrollY < 40 || window.scrollY > window.innerHeight) scrollToSel('#content'); }, 60);
   };
   const onLaunch = (e: MouseEvent) => {
     setMenuOpen(false);
@@ -169,26 +170,22 @@ export function App() {
     </a>
   );
 
-  // кнопки первого экрана вкладок пульта
-  const nextTab = inFlight ? FLIGHT_GROUP[(FLIGHT_GROUP.indexOf(tab) + 1) % FLIGHT_GROUP.length] : 'flight';
-  const heroActions = (
-    <>
-      {tab === 'flight' && (
-        // на «Полёте» главная кнопка первого экрана — крупный запуск
-        <button className={`btn primary big launch-big launch-${launchState}`} onClick={() => (running ? sim.pause() : startAndShow())}>
-          {running ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
-          {launchState === 'ready' ? t('brief.launch') : launchLabel}
-        </button>
-      )}
-      {tab === 'flight' ? (
-        <button className="btn big" onClick={() => scrollToSel('#sections')}>{t('hero.sections')}</button>
-      ) : (
-        <a className="btn big" href={`#${nextTab}`}>
-          {inFlight ? t('hero.next', { v: t(`hero.${nextTab}.title` as Key) }) : t('hero.toFlight')}
-          <ArrowRight size={16} aria-hidden="true" />
-        </a>
-      )}
-    </>
+  // после посадки главное действие — отчёт, а на самом отчёте — новый полёт
+  const endLink = (cls: string) => (tab === 'report'
+    ? <a className={`btn primary ${cls}`} href="#flight" onClick={sim.reset}>{t('nav.again')}</a>
+    : <a className={`btn primary ${cls}`} href="#report">{t('hero.report.title')}<ArrowRight size={16} aria-hidden="true" /></a>);
+
+  // Запуск и пауза стоят в строке времени под названием страницы, поэтому здесь только тихая ссылка:
+  // с «Полёта» — к списку разделов, с раздела — к следующему по порядку. У «Моделей» строки времени нет — там кнопка.
+  const nextTab = FLIGHT_GROUP[(FLIGHT_GROUP.indexOf(tab) + 1) % FLIGHT_GROUP.length];
+  const heroNext = tab === 'flight'
+    ? <button className="link" onClick={() => scrollToSel('#sections')}>{t('hero.sections')}</button>
+    : inFlight && <a className="link" href={`#${nextTab}`}>{t('hero.next', { v: t(`hero.${nextTab}.title` as Key) })}</a>;
+  const heroActions = tab === 'models' && (
+    <a className="btn" href="#flight">
+      {t('hero.toFlight')}
+      <ArrowRight size={16} aria-hidden="true" />
+    </a>
   );
 
   // «Полёт» — с меню разделов (до / во время / после полёта), остальные — обычные ссылки
@@ -220,8 +217,8 @@ export function App() {
             <button className="btn quiet lang" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')} aria-label="Language / Язык">
               {t('lang.switch')}
             </button>
-            {/* на «Полёте» до старта кнопка запуска уже стоит крупно на первом экране */}
-            {!(tab === 'flight' && launchState === 'ready') && launchBtn('nav-cta')}
+            {/* на страницах полёта эта кнопка уже есть в закреплённой строке времени */}
+            {(isAbout || tab === 'models') && launchBtn('nav-cta')}
             <button className="btn icon burger" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="menu" aria-label={menuOpen ? t('nav.close') : t('nav.menu')}>
               {menuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
             </button>
@@ -240,8 +237,8 @@ export function App() {
 
         {/* первый экран один на все вкладки: холст планеты не пересоздаётся, меняются только планета и текст */}
         {isAbout ? (
-          <PageHero
-            wide planet={planet} title="YRYS" text={<AboutHeroText sim={sim} />}
+          <AboutHero
+            sim={sim}
             actions={(
               <>
                 <a className="btn primary big" href="#flight">
@@ -253,14 +250,15 @@ export function App() {
             )}
           />
         ) : (
-          <PageHero planet={planet} title={t(`hero.${tab}.title` as Key)} text={t(`hero.${tab}.text` as Key)} actions={heroActions} />
+          <PageHero planet={planet} title={t(`hero.${tab}.title` as Key)} text={<>{t(`hero.${tab}.text` as Key)} {heroNext}</>} actions={heroActions} />
         )}
 
         {!isAbout && tab !== 'models' && (
           <>
             <section className="hero ctl dark" aria-label={t('ctl.time')}>
               <div className="clock">
-                <span>{t(`phase.${phase}` as Key)}</span>
+                {/* на «Приёмнике» рядом настоящие данные: часы симулятора там подписаны отдельно */}
+                <span>{tab === 'live' ? `${t('sim.badge')} · ${t(`phase.short.${phase}` as Key)}` : t(`phase.${phase}` as Key)}</span>
                 <b>T+{fmtTime(engine.t)}</b>
               </div>
 
@@ -281,7 +279,9 @@ export function App() {
                 </div>
                 <button className="btn quiet" onClick={sim.finish} disabled={!canStart}>{t('ctl.finish')}</button>
                 <button className="btn" onClick={sim.reset}>{t('ctl.reset')}</button>
-                {!((tab === 'flight' || tab === 'systems') && phase === 'prelaunch') && <button className="btn primary" onClick={onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>}
+                {engine.finished ? endLink('') : !(tab === 'systems' && phase === 'prelaunch') && (
+                  <button className="btn primary" onClick={tab === 'flight' && phase === 'prelaunch' ? startAndShow : onPrimary} disabled={!running && !canStart}>{primaryLabel}</button>
+                )}
               </div>
             </section>
             {/* в настройках об этом говорит панель прогноза; полоса здесь сдвигала бы страницу под ползунком */}
@@ -324,10 +324,12 @@ export function App() {
         {/* ——— телефон: закреплённое управление полётом ——— */}
         {!isAbout && tab !== 'models' && (
           <div className="dock dark">
-            <button className="btn primary dock-main" onClick={tab === 'flight' && phase === 'prelaunch' ? startAndShow : onPrimary} disabled={!running && !canStart}>
-              {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-              {primaryLabel}
-            </button>
+            {engine.finished ? endLink('dock-main') : (
+              <button className="btn primary dock-main" onClick={tab === 'flight' && phase === 'prelaunch' ? startAndShow : onPrimary} disabled={!running && !canStart}>
+                {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+                {primaryLabel}
+              </button>
+            )}
             <button className="btn icon" onClick={sim.reset} aria-label={t('ctl.reset')}><RotateCcw size={18} aria-hidden="true" /></button>
             <button className="btn icon" onClick={sim.finish} disabled={!canStart} aria-label={t('ctl.finish')}><SkipForward size={18} aria-hidden="true" /></button>
             <select className="dock-speed" value={sim.speed} onChange={(e) => sim.setSpeed(Number(e.target.value))} aria-label={t('ctl.speed')}>
